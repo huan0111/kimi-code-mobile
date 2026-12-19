@@ -142,6 +142,14 @@
   [data-ka01-project-nav] .ka01-project-row .mgh-name {
     color: var(--color-text) !important;
   }
+  [data-ka01-project-nav] .ka01-project-row .mgh-name,
+  [data-ka01-project-nav] .ka01-session-row .t,
+  [data-ka01-project-nav] .srow .t {
+    font-family: var(--markdown-font-family, var(--font-ui, sans-serif)) !important;
+    font-size: var(--markdown-body-font-size, 14px) !important;
+    font-weight: var(--markdown-font-weight-regular, 400) !important;
+    line-height: var(--markdown-body-line-height, 22px) !important;
+  }
   [data-ka01-project-nav] .ka01-project-row .mgh-folder {
     color: var(--color-text-muted) !important;
   }

@@ -4,11 +4,11 @@
 
 出门前，把任务交给电脑上的 Kimi Code。出门后，随时用手机查看执行进度、处理审批、继续对话，指挥 AI 完成下一步工作。
 
-**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/v0.1.11-ka01.15/Kimi-Code-Mobile-0.1.11-ka01.15.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/v0.1.11-ka01.15/Kimi-Code-Mobile-0.1.11-ka01.15.apk) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/v0.1.11-ka01.15)
+**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/v1.0/Kimi-Code-Mobile-1.0.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/v1.0/Kimi-Code-Mobile-1.0.apk) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/v1.0)
 
-非官方安卓版 · Android 9+ · `0.1.11-ka01.15`
+非官方安卓版 · Android 9+ · **1.0 正式版**
 
-从 .15 起，桌面图标换成了双手捧着手机的蓝色助手。旧版用户可以直接覆盖升级。
+认准双手捧着手机的蓝色助手图标。已有用户可在「设置 → 检查更新」中直接升级，无需卸载。
 
 ## 同时跑着几个任务，怎么来回切换？
 
@@ -16,7 +16,7 @@
 
 ![项目列表的浅色和深色示例，当前会话为设计手机界面，运行中的会话为测试新版应用](docs/images/projects.png)
 
-*项目列表示例 · 使用 .15 项目页脚本与虚构数据。*
+*项目列表示例 · 使用 1.0 的项目页样式和虚构数据。*
 
 - **按项目找会话。** 展开「移动端开发」，就能在同一个项目下找到设计界面和测试应用的两段对话。
 - **看哪个任务还在跑。** 上图中，蓝字「设计手机界面」是当前会话。另一行的转圈表示「测试新版应用」还在执行。
@@ -24,7 +24,9 @@
 
 ## 熟悉的 Kimi Code 界面
 
-项目列表的选中样式参考了 Kimi Code 桌面端的搜索面板。当前会话只用蓝字标识，按下时短暂显示灰底，松手后灰底消失。设备列表和项目页都采用简洁的细灰边框，按下设备时也会显示灰色。设备、项目和会话页的标题统一为常规字重，切换会话时不再短暂叠出两行标题。
+项目列表的选中样式参考了 Kimi Code 桌面端的搜索面板。当前会话只用蓝字标识，按下时短暂显示灰底，松手后灰底消失。设备列表和项目页都采用简洁的细灰边框，按下设备时也会显示灰色。设备、项目和会话页的标题统一为常规字重。
+
+项目名、会话名和普通回复使用相同的字体、字号和字重。放大或缩小文字时，列表跟随正文一起调整。文件夹图标和缩进帮助你区分项目和会话。
 
 进入会话，正文、任务进度、模型选择、权限和输入框仍由 Kimi 官方远控页提供。你可以在原来的对话里继续安排工作，不用把上下文复制到手机上。
 
@@ -44,8 +46,8 @@
 
 ## 已安装的用户怎么升级
 
-- **.10 至 .12 用户** 可在「远程设备 → 设置 → 版本」里检查更新，可以直接升到 .15。
-- **.14 及以上版本** 可点「设置 → 检查更新」手动检查。开启自动检查后，解锁时在后台检查，每 24 小时最多一次。首页出现「有新版本」时，由你决定是否下载安装。
+- **手动更新** 在「远程设备 → 设置 → 检查更新」中查看新版。较早版本的入口叫「版本」。
+- **自动检查** 开启自动检查后，解锁时在后台检查，每 24 小时最多一次。首页出现「有新版本」时，由你决定是否下载安装。
 - **本地升级** 可下载本项目签名相同、版本更高的 APK，在「设置 → 选择本地升级包」中打开。无需卸载旧版。
 
 ## 隐私与安装校验
@@ -80,8 +82,8 @@
 也可以使用 Android SDK Build Tools 核对 APK。
 
 ```bash
-apksigner verify --print-certs Kimi-Code-Mobile-0.1.11-ka01.15.apk
-sha256sum Kimi-Code-Mobile-0.1.11-ka01.15.apk
+apksigner verify --print-certs Kimi-Code-Mobile-1.0.apk
+sha256sum Kimi-Code-Mobile-1.0.apk
 ```
 
 macOS 可使用 `shasum -a 256` 替代 `sha256sum`。
@@ -119,7 +121,7 @@ export RELEASE_KEY_PASS_FILE=/path/to/private-key-pass.txt
 
 ### 配置双源并构建
 
-构建脚本接受两个可选环境变量。留空时不启用在线更新。本站发布的 `.15` 使用以下配置。
+构建脚本接受两个可选环境变量。留空时不启用在线更新。1.0 正式版使用以下配置。
 
 ```bash
 export KA01_UPDATE_CNB_MANIFEST_URL="https://cnb.cool/huan0111/kimi-code-mobile/-/git/raw/main/latest.json"
