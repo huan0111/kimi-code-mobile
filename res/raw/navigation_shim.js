@@ -85,6 +85,15 @@
     border-top: 1px solid var(--color-subtle, rgba(0,0,0,.06)) !important;
     font-weight: 600 !important;
   }
+  [data-ka01-project-nav] .ka01-project-row .mgh-name {
+    color: var(--color-text) !important;
+  }
+  [data-ka01-project-nav] .ka01-project-row .mgh-folder {
+    color: var(--color-text-muted) !important;
+  }
+  [data-ka01-project-nav] .ka01-project-row .mgh-path {
+    color: var(--color-text-faint) !important;
+  }
   [data-ka01-project-nav] .ka01-session-row {
     box-sizing: border-box !important;
     width: calc(100% - 20px) !important;
@@ -93,6 +102,39 @@
     margin-left: 20px !important;
     padding-left: 14px !important;
     font-weight: 400 !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  [data-ka01-project-nav] .ka01-session-row .t {
+    color: var(--color-text) !important;
+  }
+  [data-ka01-project-nav] .ka01-session-row.cur .t {
+    color: var(--color-accent) !important;
+  }
+  [data-ka01-project-nav] .ka01-session-row .time {
+    color: var(--color-text-faint) !important;
+  }
+  [data-ka01-project-nav] .ka01-session-row:hover {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  [data-ka01-project-nav] .ka01-session-row:active {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  [data-ka01-project-nav] .ka01-session-row[data-ka01-session-pressed="true"] {
+    background: var(--color-selected, rgba(0,0,0,.05)) !important;
+    box-shadow: none !important;
+  }
+  [data-ka01-project-nav] .ka01-session-row:focus-visible {
+    box-shadow: var(--p-focus-ring) !important;
+  }
+  [data-ka01-project-nav] .actions .newrow:not(.secondary) {
+    color: var(--color-text) !important;
+  }
+  [data-ka01-project-nav] .actions .newrow.secondary {
+    color: var(--color-text-muted) !important;
   }
   [data-ka01-project-nav] .ka01-session-row:last-child {
     margin-bottom: 16px !important;
@@ -352,6 +394,7 @@
     }
 
     function clearMarker() {
+        clearPressed();
         if (!current) {
             return;
         }
@@ -497,6 +540,69 @@
         }
         return false;
     }
+
+    var pressedRow = null;
+    var pressedPointerId = null;
+
+    function clearPressed() {
+        if (pressedRow) {
+            pressedRow.removeAttribute("data-ka01-session-pressed");
+        }
+        pressedRow = null;
+        pressedPointerId = null;
+    }
+
+    function pointerSessionRow(target) {
+        if (!current || !visible(current)) {
+            return null;
+        }
+        var rows = sessionRows(current);
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i].contains(target)) {
+                return rows[i];
+            }
+        }
+        return null;
+    }
+
+    document.addEventListener("pointerdown", function (event) {
+        if (event.isPrimary === false || (event.pointerType === "mouse" && event.button !== 0)) {
+            return;
+        }
+        var row = pointerSessionRow(event.target);
+        clearPressed();
+        if (row) {
+            pressedRow = row;
+            pressedPointerId = event.pointerId;
+            row.setAttribute("data-ka01-session-pressed", "true");
+        }
+    }, {capture: true, passive: true});
+
+    function finishPointer(event) {
+        if (pressedPointerId === null || event.pointerId === pressedPointerId) {
+            clearPressed();
+        }
+    }
+
+    document.addEventListener("pointerup", finishPointer, {capture: true, passive: true});
+    document.addEventListener("pointercancel", finishPointer, {capture: true, passive: true});
+    document.addEventListener("pointerout", function (event) {
+        if (pressedRow && event.pointerId === pressedPointerId
+            && (!event.relatedTarget || !pressedRow.contains(event.relatedTarget))) {
+            clearPressed();
+        }
+    }, {capture: true, passive: true});
+    document.addEventListener("scroll", function (event) {
+        if (pressedRow && current && current.contains(event.target)) {
+            clearPressed();
+        }
+    }, {capture: true, passive: true});
+    window.addEventListener("blur", clearPressed);
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+            clearPressed();
+        }
+    }, {passive: true});
 
     document.addEventListener("click", function (event) {
         if (!current || !current.contains(event.target)) {

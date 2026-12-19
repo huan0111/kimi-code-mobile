@@ -4,9 +4,9 @@ Kimi Code Mobile 是一款**非官方** Android 客户端，用于在手机中�
 
 本项目基于 [KimiRC 0.1.11](https://github.com/Yann-Up/coding-for-rc) 修改，保留其 MIT 许可与署名。Kimi Code Mobile 与 Moonshot AI 没有隶属、授权或背书关系；“Kimi”“Kimi Code”等名称归相应权利人所有。
 
-**下载 Android 安装包**　[腾讯 CNB 国内下载](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/v0.1.11-ka01.10/Kimi-Code-Mobile-0.1.11-ka01.10.apk) · [GitHub 下载](https://github.com/huan0111/kimi-code-mobile/releases/download/v0.1.11-ka01.10/Kimi-Code-Mobile-0.1.11-ka01.10.apk) · [发布说明与校验值](https://github.com/huan0111/kimi-code-mobile/releases/tag/v0.1.11-ka01.10)
+**下载 Android 安装包**　[腾讯 CNB 国内下载](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/v0.1.11-ka01.11/Kimi-Code-Mobile-0.1.11-ka01.11.apk) · [GitHub 下载](https://github.com/huan0111/kimi-code-mobile/releases/download/v0.1.11-ka01.11/Kimi-Code-Mobile-0.1.11-ka01.11.apk) · [发布说明与校验值](https://github.com/huan0111/kimi-code-mobile/releases/tag/v0.1.11-ka01.11)
 
-当前版本为 `0.1.11-ka01.10 (10)`，包名为 `com.ka01.remote`。两个下载地址提供同一份 APK。
+当前版本为 `0.1.11-ka01.11 (11)`，包名为 `com.ka01.remote`。两个下载地址提供同一份 APK。
 
 ## 功能
 
@@ -26,13 +26,13 @@ Kimi Code Mobile 是一款**非官方** Android 客户端，用于在手机中�
 - 覆盖升级必须保持 `com.ka01.remote` 包名、更高的 `versionCode` 和相同签名证书。签名不同的版本不能直接覆盖，请先备份并谨慎决定如何处理，不要为升级而泄露或清除账号数据。
 - 在 Kimi Code Desktop 的官方远控页面生成配对链接，通过应用扫码或粘贴添加设备。
 
-已安装 `.9` 的用户请先下载 APK，在「设置 → 选择本地升级包」中覆盖安装。已安装 `.10` 的用户无需重复下载。
+已安装 `.9` 的用户请先下载 APK，在「设置 → 选择本地升级包」中覆盖安装。已安装 `.10` 的用户可在远程设备首页进入「设置 → 版本」，检查更新并确认下载安装，无需卸载。
 
 可使用 Android SDK Build Tools 核对 APK：
 
 ```bash
-apksigner verify --print-certs Kimi-Code-Mobile-0.1.11-ka01.10.apk
-sha256sum Kimi-Code-Mobile-0.1.11-ka01.10.apk
+apksigner verify --print-certs Kimi-Code-Mobile-0.1.11-ka01.11.apk
+sha256sum Kimi-Code-Mobile-0.1.11-ka01.11.apk
 ```
 
 macOS 可使用 `shasum -a 256` 替代 `sha256sum`。
@@ -103,7 +103,7 @@ export RELEASE_KEY_PASS_FILE=/path/to/private-key-pass.txt
 
 ### 配置双源并构建
 
-构建脚本接受两个可选环境变量。留空时不启用在线更新。本站发布的 `.10` 使用以下配置。
+构建脚本接受两个可选环境变量。留空时不启用在线更新。本站发布的 `.11` 使用以下配置。
 
 ```bash
 export KA01_UPDATE_CNB_MANIFEST_URL="https://cnb.cool/huan0111/kimi-code-mobile/-/git/raw/main/latest.json"

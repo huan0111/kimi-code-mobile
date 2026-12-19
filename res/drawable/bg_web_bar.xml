@@ -8,7 +8,7 @@
     <item android:gravity="bottom">
         <shape android:shape="rectangle">
             <solid android:color="@color/outline" />
-            <size android:height="1dp" />
+            <size android:height="0.5dp" />
         </shape>
     </item>
 </layer-list>
