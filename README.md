@@ -126,4 +126,4 @@ bash build.sh
 
 ## 联系作者
 
-有使用反馈、技术问题或合作想法，欢迎发邮件给我：[tanhuan900111@gmail.com](mailto:tanhuan900111@gmail.com)。
+有使用反馈、技术问题或合作想法，欢迎发邮件给我：[tanhuan@vip.163.com](mailto:tanhuan@vip.163.com)。
