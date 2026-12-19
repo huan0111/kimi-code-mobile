@@ -3,8 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 APP_NAME="Kimi-Code-Mobile"
-VERSION_NAME="0.1.11-ka01.11"
-VERSION_CODE=11
+VERSION_NAME="0.1.11-ka01.12"
+VERSION_CODE=12
 MIN_SDK=28
 TARGET_SDK=34
 

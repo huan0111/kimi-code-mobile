@@ -106,6 +106,10 @@
     border-color: transparent !important;
     box-shadow: none !important;
   }
+  [data-ka01-project-nav] .ka01-session-row,
+  [data-ka01-project-nav] .ka01-session-row * {
+    -webkit-tap-highlight-color: transparent !important;
+  }
   [data-ka01-project-nav] .ka01-session-row .t {
     color: var(--color-text) !important;
   }
@@ -127,7 +131,45 @@
     background: var(--color-selected, rgba(0,0,0,.05)) !important;
     box-shadow: none !important;
   }
+  [data-ka01-project-nav] .ka01-session-row:focus:not(:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
   [data-ka01-project-nav] .ka01-session-row:focus-visible {
+    box-shadow: var(--p-focus-ring) !important;
+  }
+  [data-ka01-project-nav] .srow,
+  [data-ka01-project-nav] .srow * {
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  [data-ka01-project-nav] .srow {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  [data-ka01-project-nav] .srow .t {
+    color: var(--color-text) !important;
+  }
+  [data-ka01-project-nav] .srow.cur .t {
+    color: var(--color-accent) !important;
+  }
+  [data-ka01-project-nav] .srow .time {
+    color: var(--color-text-faint) !important;
+  }
+  [data-ka01-project-nav] .srow:hover,
+  [data-ka01-project-nav] .srow:active {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  [data-ka01-project-nav] .srow[data-ka01-session-pressed="true"] {
+    background: var(--color-selected, rgba(0,0,0,.05)) !important;
+    box-shadow: none !important;
+  }
+  [data-ka01-project-nav] .srow:focus:not(:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  [data-ka01-project-nav] .srow:focus-visible {
     box-shadow: var(--p-focus-ring) !important;
   }
   [data-ka01-project-nav] .actions .newrow:not(.secondary) {

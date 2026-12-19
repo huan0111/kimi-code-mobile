@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#9A93F7</color>
-    <!-- 实底（按钮/浮标）用较暗的一档，才能压住白色文字与图标。 -->
-    <color name="brand_fill">#6C63E2</color>
-    <color name="brand_soft">#2A2745</color>
+    <color name="brand">#1A88FF</color>
+    <color name="brand_fill">#1A88FF</color>
+    <color name="brand_soft">#1A1A88FF</color>
     <color name="brand_ripple">#33FFFFFF</color>
     <color name="remote_accent">#1A88FF</color>
     <color name="remote_accent_fill">#1A88FF</color>
