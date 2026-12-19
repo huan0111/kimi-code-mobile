@@ -36,6 +36,7 @@ final class UpdatePrompt {
     private boolean destroyed;
     private boolean verified;
     private Runnable checkFinished;
+    private long checkToken;
 
     UpdatePrompt(Activity activity, Runnable updateBadgeChanged) {
         this.activity = activity;
@@ -111,7 +112,13 @@ final class UpdatePrompt {
     }
 
     void checkManually(Runnable onFinished) {
-        if (checking || destroyed) {
+        if (destroyed) {
+            return;
+        }
+        if (checking) {
+            if (onFinished != null) {
+                onFinished.run();
+            }
             return;
         }
         if (!UpdateChecker.hasSources(activity)) {
@@ -138,11 +145,22 @@ final class UpdatePrompt {
         runCheck(false);
     }
 
+    void showAvailable() {
+        if (destroyed) {
+            return;
+        }
+        UpdateChecker.Info info = UpdateStore.available(activity);
+        if (info != null) {
+            showUpdate(info);
+        }
+    }
+
     private void runCheck(final boolean manual) {
         if (checking || destroyed) {
             return;
         }
         checking = true;
+        checkToken = UpdateStore.newCheckToken();
         startWorker(new Runnable() {
             @Override
             public void run() {
@@ -186,7 +204,11 @@ final class UpdatePrompt {
             @Override
             public void run() {
                 checking = false;
-                UpdateStore.markChecked(activity);
+                if (!manual) {
+                    UpdateStore.markChecked(activity);
+                }
+                UpdateStore.applyResult(activity, checkToken,
+                        result.error == UpdateChecker.OK ? result.info : null, !manual);
                 Runnable finished = checkFinished;
                 checkFinished = null;
                 if (finished != null) {
@@ -200,7 +222,6 @@ final class UpdatePrompt {
                 }
                 UpdateChecker.Info info = result.info;
                 if (!UpdateChecker.isNewer(activity, info)) {
-                    UpdateStore.clearAvailable(activity);
                     notifyBadgeChanged();
                     if (manual) {
                         showMessage(R.string.update_dialog_title,
@@ -211,9 +232,9 @@ final class UpdatePrompt {
                     return;
                 }
                 if (!manual && UpdateStore.isSkipped(activity, info.tag)) {
+                    notifyBadgeChanged();
                     return;
                 }
-                UpdateStore.setAvailable(activity, info);
                 notifyBadgeChanged();
                 if (manual) {
                     showUpdate(info);
@@ -223,7 +244,7 @@ final class UpdatePrompt {
     }
 
     private void showUpdate(final UpdateChecker.Info info) {
-        UpdateStore.clearAvailable(activity);
+        UpdateStore.clearAvailableForTag(activity, info.tag);
         notifyBadgeChanged();
         View content = activity.getLayoutInflater().inflate(R.layout.dialog_update, null);
         TextView current = content.findViewById(R.id.update_current);

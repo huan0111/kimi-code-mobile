@@ -70,14 +70,14 @@
     <string name="settings_app_lock_off">未生效</string>
     <string name="settings_app_lock_hint_on">进入应用需用系统锁屏验证身份</string>
     <string name="settings_app_lock_hint_off">系统未设置锁屏，请设置密码或指纹</string>
-    <string name="settings_version">版本</string>
+    <string name="settings_version">检查更新</string>
     <string name="settings_version_value">%1$s (%2$d)</string>
     <string name="settings_version_unknown">未知</string>
     <string name="settings_about">关于</string>
     <string name="about_close">关闭</string>
     <string name="about_description">Kimi Code Mobile 是非官方安卓客户端，与 Moonshot AI 无隶属或授权关系。基于 Yann-Up/coding-for-rc 的 KimiRC 0.1.11（MIT 协议）修改。</string>
     <string name="about_license">原项目及本分支代码遵循 MIT 协议；内置 ZXing Core 遵循 Apache-2.0。</string>
-    <string name="about_distribution">本机内测版，尚未公开发布。支持本地 APK 升级；只有构建时明确配置自有 CNB / GitHub 发布地址后才启用在线检查，绝不使用上游原作者更新源。</string>
+    <string name="about_distribution">发布状态以自有仓库页面为准。支持本地 APK 升级；只有构建时明确配置自有 CNB / GitHub 发布地址后才启用在线检查，绝不使用上游原作者更新源。</string>
     <string name="about_disclaimer">使用者自行承担使用风险。</string>
     <string name="theme_appearance">外观</string>
     <string name="theme_dialog_title">外观主题</string>
@@ -95,6 +95,8 @@
     <string name="cache_clear_confirm">清理</string>
     <string name="cache_clear_toast">已清除网页缓存，下次打开远控页时生效</string>
     <string name="web_back">返回</string>
+    <string name="web_offline_retry">连接已中断，点按重试</string>
+    <string name="web_reconnecting">正在尝试恢复连接…</string>
     <string name="navigation_projects">项目</string>
     <string name="web_reload">刷新</string>
     <string name="web_more">更多</string>
@@ -110,7 +112,7 @@
     <string name="login_state_auth_required">查看登录凭据前，必须先在系统中设置锁屏并完成本人验证。</string>
     <string name="login_state_auth_title">验证后查看登录状态</string>
     <string name="login_state_auth_description">登录凭据仅在你本人授权后读取并显示</string>
-    <string name="local_update_summary">由你本机选择 APK；仅接受同包名、更高版本且签名一致的升级包。</string>
+    <string name="local_update_summary">仅支持同一签名的更高版本 APK</string>
     <string name="local_update_choose">选择本地升级包</string>
     <string name="local_update_picker_title">选择 Kimi Code Mobile 升级 APK</string>
     <string name="local_update_invalid">升级包校验失败：包名、版本或签名不符合要求。</string>
@@ -118,7 +120,7 @@
     <string name="local_update_read_error">无法读取所选升级包。</string>
 
     <string name="settings_auto_update">自动检查更新</string>
-    <string name="settings_auto_update_hint">解锁约10秒后后台检查，每24小时最多一次；不会自动下载</string>
+    <string name="settings_auto_update_hint">每天最多检查一次，不自动下载</string>
     <string name="settings_update_no_source_hint">内测版暂未接入在线更新源，仍可使用本地升级</string>
     <string name="update_no_source">内测版暂未接入在线更新源，仍可使用本地升级</string>
     <string name="update_retry">重试</string>

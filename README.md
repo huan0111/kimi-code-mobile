@@ -4,14 +4,15 @@ Kimi Code Mobile 是一款**非官方** Android 客户端，用于在手机中�
 
 本项目基于 [KimiRC 0.1.11](https://github.com/Yann-Up/coding-for-rc) 修改，保留其 MIT 许可与署名。Kimi Code Mobile 与 Moonshot AI 没有隶属、授权或背书关系；“Kimi”“Kimi Code”等名称归相应权利人所有。
 
-**下载 Android 安装包**　[腾讯 CNB 国内下载](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/v0.1.11-ka01.12/Kimi-Code-Mobile-0.1.11-ka01.12.apk) · [GitHub 下载](https://github.com/huan0111/kimi-code-mobile/releases/download/v0.1.11-ka01.12/Kimi-Code-Mobile-0.1.11-ka01.12.apk) · [发布说明与校验值](https://github.com/huan0111/kimi-code-mobile/releases/tag/v0.1.11-ka01.12)
+**下载 Android 安装包**　[腾讯 CNB 国内下载](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/v0.1.11-ka01.14/Kimi-Code-Mobile-0.1.11-ka01.14.apk) · [GitHub 下载](https://github.com/huan0111/kimi-code-mobile/releases/download/v0.1.11-ka01.14/Kimi-Code-Mobile-0.1.11-ka01.14.apk) · [发布说明与校验值](https://github.com/huan0111/kimi-code-mobile/releases/tag/v0.1.11-ka01.14)
 
-当前版本为 `0.1.11-ka01.12 (12)`，包名为 `com.ka01.remote`。两个下载地址提供同一份 APK。
+当前版本为 `0.1.11-ka01.14 (14)`，包名为 `com.ka01.remote`。两个下载地址提供同一份 APK。
 
 ## 功能
 
 - 官方远控 WebView、原对话续聊、审批、进度、停止与重连。
 - 全屏项目/会话两级导航、项目展开状态与滚动位置恢复。
+- 回到设备列表再进入同一设备时，尽量保留原页面。只保留最近一台，不启用常驻服务。系统回收应用或电脑离线时仍可能需要重连。
 - 多账号登录状态隔离、设备书签、扫码或粘贴配对链接。
 - 应用锁、登录状态查看、通知、截屏保护、主题与缓存清理。
 - 本地 APK 升级，以及配置自有 CNB / GitHub 的在线更新。
@@ -26,13 +27,13 @@ Kimi Code Mobile 是一款**非官方** Android 客户端，用于在手机中�
 - 覆盖升级必须保持 `com.ka01.remote` 包名、更高的 `versionCode` 和相同签名证书。签名不同的版本不能直接覆盖，请先备份并谨慎决定如何处理，不要为升级而泄露或清除账号数据。
 - 在 Kimi Code Desktop 的官方远控页面生成配对链接，通过应用扫码或粘贴添加设备。
 
-已安装 `.9` 的用户请先下载 APK，在「设置 → 选择本地升级包」中覆盖安装。已安装 `.10` 或 `.11` 的用户可在远程设备首页进入「设置 → 版本」，检查更新并确认下载安装，无需卸载。
+已安装 `.9` 的用户请先下载 APK，在「设置 → 选择本地升级包」中覆盖安装。已安装 `.10` 至 `.12` 的用户可在远程设备首页进入「设置 → 版本」，检查更新并确认下载安装，无需卸载。
 
 可使用 Android SDK Build Tools 核对 APK：
 
 ```bash
-apksigner verify --print-certs Kimi-Code-Mobile-0.1.11-ka01.12.apk
-sha256sum Kimi-Code-Mobile-0.1.11-ka01.12.apk
+apksigner verify --print-certs Kimi-Code-Mobile-0.1.11-ka01.14.apk
+sha256sum Kimi-Code-Mobile-0.1.11-ka01.14.apk
 ```
 
 macOS 可使用 `shasum -a 256` 替代 `sha256sum`。
@@ -41,12 +42,12 @@ macOS 可使用 `shasum -a 256` 替代 `sha256sum`。
 
 “设置 → 选择本地升级包”始终可用。应用会先复制到私有缓存，再校验包名、版本、签名，最后交给 Android 系统显示安装确认。
 
-从 `.10` 开始，可以在「设置 → 版本」手动检查更新，也可以在设置中开启自动检查。应用从以下地址读取最新版本信息。
+本版可在「设置 → 检查更新」手动检查更新，也可以在设置中开启自动检查。应用从以下地址读取最新版本信息。
 
 - CNB 清单：`https://cnb.cool/huan0111/kimi-code-mobile/-/git/raw/main/latest.json`
 - GitHub API：`https://api.github.com/repos/huan0111/kimi-code-mobile/releases/latest`
 
-开启自动检查后，应用会在首页解锁约 10 秒后后台检查，每 24 小时最多一次。应用优先访问 CNB，失败后尝试 GitHub。发现新版时显示红点，由你确认下载和安装。下载可取消或重试，交给系统安装前会再次校验文件完整性、包名、版本和签名。
+开启自动检查后，应用会在首页解锁后异步检查，每 24 小时最多一次。应用优先访问 CNB，失败后尝试 GitHub。发现新版时在设备首页显示「有新版本」，由你确认下载和安装。下载可取消或重试，交给系统安装前会再次校验文件完整性、包名、版本和签名。
 
 ## 隐私与数据流
 
@@ -63,6 +64,7 @@ macOS 可使用 `shasum -a 256` 替代 `sha256sum`。
 | 权限 | 用途 |
 | --- | --- |
 | 网络 | 官方远控网页及自有更新源 |
+| 查看网络状态 | 网络恢复后重试加载失败的官方远控页 |
 | 安装未知应用 | 用户主动选择或确认 APK 后交给系统升级 |
 | 生物识别 | 应用锁与查看登录状态前本人验证 |
 | 相机 | 扫描配对二维码，不需要时无需授权 |
@@ -103,7 +105,7 @@ export RELEASE_KEY_PASS_FILE=/path/to/private-key-pass.txt
 
 ### 配置双源并构建
 
-构建脚本接受两个可选环境变量。留空时不启用在线更新。本站发布的 `.12` 使用以下配置。
+构建脚本接受两个可选环境变量。留空时不启用在线更新。本站发布的 `.14` 使用以下配置。
 
 ```bash
 export KA01_UPDATE_CNB_MANIFEST_URL="https://cnb.cool/huan0111/kimi-code-mobile/-/git/raw/main/latest.json"

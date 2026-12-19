@@ -5,12 +5,18 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,6 +25,7 @@ import android.webkit.RenderProcessGoneDetail;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebStorage;
@@ -38,6 +45,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 
 public abstract class WebActivity extends ThemedActivity {
@@ -71,6 +80,20 @@ public abstract class WebActivity extends ThemedActivity {
     private TextView webSubtitle;
     private WebView webView;
     private WebView popupView;
+    private TextView offlineNotice;
+    private final Handler recoveryHandler = new Handler(Looper.getMainLooper());
+    private final Runnable failedDocumentRetry = new Runnable() {
+        @Override
+        public void run() {
+            retryFailedDocument();
+        }
+    };
+    private int retryAttempts;
+    private boolean activityResumed;
+    private boolean mainDocumentFailed;
+    private String currentMainUrl;
+    private ConnectivityManager connectivityManager;
+    private ConnectivityManager.NetworkCallback networkCallback;
     private LoginStateViewer loginStateViewer;
     private ValueCallback<Uri[]> pendingFileCallback;
     private String accountId;
@@ -106,11 +129,11 @@ public abstract class WebActivity extends ThemedActivity {
         }
     }
 
-    public static boolean start(Activity from, int slot, String accountId, String accountName,
+    static Intent createIntent(Activity from, int slot, String accountId, String accountName,
             String deviceName, String url) {
         Class<?> target = activityForSlot(slot);
         if (target == null) {
-            return false;
+            return null;
         }
         Intent intent = new Intent(from, target);
         intent.putExtra(EXTRA_SLOT, slot);
@@ -118,8 +141,31 @@ public abstract class WebActivity extends ThemedActivity {
         intent.putExtra(EXTRA_ACCOUNT, accountName);
         intent.putExtra(EXTRA_NAME, deviceName);
         intent.putExtra(EXTRA_URL, url);
+        return intent;
+    }
+
+    public static boolean start(Activity from, int slot, String accountId, String accountName,
+            String deviceName, String url) {
+        Intent intent = createIntent(from, slot, accountId, accountName, deviceName, url);
+        if (intent == null) {
+            return false;
+        }
         from.startActivity(intent);
         return true;
+    }
+
+    static String connectionKey(String accountId, String url) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] value = digest.digest((accountId + "\n" + url).getBytes(StandardCharsets.UTF_8));
+            StringBuilder key = new StringBuilder(value.length * 2);
+            for (byte item : value) {
+                key.append(String.format("%02x", item & 0xff));
+            }
+            return key.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Override
@@ -134,6 +180,7 @@ public abstract class WebActivity extends ThemedActivity {
         applyDataDirectory(slot);
 
         remoteUrl = getIntent().getStringExtra(EXTRA_URL);
+        currentMainUrl = remoteUrl;
         if (remoteUrl == null || !remoteUrl.startsWith(REMOTE_URL_PREFIX)) {
             finish();
             return;
@@ -145,12 +192,27 @@ public abstract class WebActivity extends ThemedActivity {
             return;
         }
         accountId = getIntent().getStringExtra(EXTRA_ACCOUNT_ID);
+        if (accountId == null) {
+            finish();
+            return;
+        }
 
         setContentView(R.layout.activity_web);
         container = findViewById(R.id.web_container);
         webBar = findViewById(R.id.web_bar);
         webTitle = findViewById(R.id.web_title);
         webSubtitle = findViewById(R.id.web_subtitle);
+        offlineNotice = findViewById(R.id.offline_notice);
+        offlineNotice.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (webView != null && mainDocumentFailed) {
+                    retryAttempts = 0;
+                    retryFailedDocument();
+                }
+            }
+        });
+        pendingNotifyClick = getIntent().getStringExtra(EXTRA_NOTIFY_TAG);
         applyWebBarPolicy();
 
         findViewById(R.id.web_back).setOnClickListener(new View.OnClickListener() {
@@ -181,6 +243,7 @@ public abstract class WebActivity extends ThemedActivity {
             wipeSlotStorage(slot);
         }
         applyPendingCacheClear(slot);
+        registerNetworkRecovery();
         webView.loadUrl(remoteUrl);
     }
 
@@ -300,6 +363,14 @@ public abstract class WebActivity extends ThemedActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        activityResumed = true;
+        if (webView != null) {
+            webView.onResume();
+            if (mainDocumentFailed) {
+                retryAttempts = 0;
+                recoveryHandler.post(failedDocumentRetry);
+            }
+        }
         // onCreate 里参数不合法会直接 finish，那种情况下没有标题栏和 WebView 可改。
         if (webBar != null) {
             applyWebBarPolicy();
@@ -316,10 +387,26 @@ public abstract class WebActivity extends ThemedActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent != null) {
-            pendingNotifyClick = intent.getStringExtra(EXTRA_NOTIFY_TAG);
-            flushPendingNotifyClick();
+        if (intent == null) {
+            return;
         }
+        String newUrl = intent.getStringExtra(EXTRA_URL);
+        String newAccountId = intent.getStringExtra(EXTRA_ACCOUNT_ID);
+        if (intent.getIntExtra(EXTRA_SLOT, -1) != slotIndex()
+                || newUrl == null || !newUrl.equals(remoteUrl)
+                || newAccountId == null || !newAccountId.equals(accountId)
+                || !isRetainableRemotePage()) {
+            setIntent(intent);
+            recreate();
+            return;
+        }
+        setIntent(intent);
+        accountName = intent.getStringExtra(EXTRA_ACCOUNT);
+        deviceName = intent.getStringExtra(EXTRA_NAME);
+        navigationBackInFlight = false;
+        pendingNotifyClick = intent.getStringExtra(EXTRA_NOTIFY_TAG);
+        applyWebBarPolicy();
+        flushPendingNotifyClick();
     }
 
     @Override
@@ -344,6 +431,11 @@ public abstract class WebActivity extends ThemedActivity {
 
     @Override
     protected void onPause() {
+        activityResumed = false;
+        recoveryHandler.removeCallbacks(failedDocumentRetry);
+        if (webView != null) {
+            webView.onPause();
+        }
         CookieManager.getInstance().flush();
         super.onPause();
     }
@@ -359,9 +451,89 @@ public abstract class WebActivity extends ThemedActivity {
 
     @Override
     protected void onDestroy() {
+        recoveryHandler.removeCallbacks(failedDocumentRetry);
+        if (connectivityManager != null && networkCallback != null) {
+            try {
+                connectivityManager.unregisterNetworkCallback(networkCallback);
+            } catch (RuntimeException ignored) {
+            }
+            networkCallback = null;
+        }
         dismissPopup();
         destroyWebView();
         super.onDestroy();
+    }
+
+    private void registerNetworkRecovery() {
+        connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (connectivityManager == null) {
+            return;
+        }
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network network) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (mainDocumentFailed) {
+                            retryAttempts = 0;
+                            recoveryHandler.removeCallbacks(failedDocumentRetry);
+                            recoveryHandler.post(failedDocumentRetry);
+                        }
+                    }
+                });
+            }
+        };
+        try {
+            connectivityManager.registerDefaultNetworkCallback(networkCallback);
+        } catch (RuntimeException ignored) {
+            networkCallback = null;
+        }
+    }
+
+    private boolean networkAvailable() {
+        if (connectivityManager == null) {
+            return true;
+        }
+        NetworkCapabilities capabilities = connectivityManager.getNetworkCapabilities(
+                connectivityManager.getActiveNetwork());
+        return capabilities != null
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+
+    private void retryFailedDocument() {
+        if (!activityResumed || !mainDocumentFailed || webView == null || !networkAvailable()
+                || retryAttempts >= 3) {
+            return;
+        }
+        recoveryHandler.removeCallbacks(failedDocumentRetry);
+        retryAttempts++;
+        offlineNotice.setText(R.string.web_reconnecting);
+        webView.reload();
+    }
+
+    private void onMainDocumentError() {
+        mainDocumentFailed = true;
+        webView.setVisibility(View.INVISIBLE);
+        offlineNotice.setText(R.string.web_offline_retry);
+        offlineNotice.setVisibility(View.VISIBLE);
+        if (activityResumed && retryAttempts < 3) {
+            recoveryHandler.removeCallbacks(failedDocumentRetry);
+            recoveryHandler.postDelayed(failedDocumentRetry, 2000L * (retryAttempts + 1));
+        }
+    }
+
+    private void onMainDocumentFinished() {
+        mainDocumentFailed = false;
+        retryAttempts = 0;
+        recoveryHandler.removeCallbacks(failedDocumentRetry);
+        offlineNotice.setVisibility(View.GONE);
+        webView.setVisibility(View.VISIBLE);
+    }
+
+    private boolean isRetainableRemotePage() {
+        return popupView == null && currentMainUrl != null
+                && currentMainUrl.startsWith(REMOTE_URL_PREFIX);
     }
 
     private void destroyWebView() {
@@ -433,7 +605,8 @@ public abstract class WebActivity extends ThemedActivity {
 
     // 通知点击要能把被系统回收后的远控页重新拉起来，所以进入本页所需的参数原样带回。
     Intent notificationIntent(String tag) {
-        Intent intent = new Intent(this, getClass());
+        Intent intent = new Intent(this, NotificationRouterActivity.class);
+        intent.setAction(MainActivity.ACTION_OPEN_NOTIFICATION);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra(EXTRA_SLOT, slotIndex());
         intent.putExtra(EXTRA_ACCOUNT_ID, accountId);
@@ -457,7 +630,6 @@ public abstract class WebActivity extends ThemedActivity {
     public void onBackPressed() {
         if (popupView != null) {
             dismissPopup();
-            reloadMainIfRemote();
             return;
         }
         if (webView == null) {
@@ -474,12 +646,26 @@ public abstract class WebActivity extends ThemedActivity {
                     public void onReceiveValue(String value) {
                         navigationBackInFlight = false;
                         if ("\"home\"".equals(value)) {
-                            finish();
+                            showDeviceHome();
                         } else if (!"true".equals(value)) {
-                            fallbackWebBack();
+                            if (isRetainableRemotePage()) {
+                                showDeviceHome();
+                            } else {
+                                fallbackWebBack();
+                            }
                         }
                     }
                 });
+    }
+
+    private void showDeviceHome() {
+        if (!isRetainableRemotePage()) {
+            finish();
+            return;
+        }
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        startActivity(intent);
     }
 
     private void fallbackWebBack() {
@@ -633,6 +819,8 @@ public abstract class WebActivity extends ThemedActivity {
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             super.onPageStarted(view, url, favicon);
+            currentMainUrl = url;
+            mainDocumentFailed = false;
             resetNavigation();
             injectNotifyShim(view);
             injectNavigationShim(view);
@@ -641,9 +829,25 @@ public abstract class WebActivity extends ThemedActivity {
         @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
+            if (!mainDocumentFailed) {
+                onMainDocumentFinished();
+            }
             injectNotifyShim(view);
             injectNavigationShim(view);
             captureNickname(view, view.getUrl());
+            flushPendingNotifyClick();
+        }
+
+        @Override
+        public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+            int code = error.getErrorCode();
+            boolean networkError = code == WebViewClient.ERROR_HOST_LOOKUP
+                    || code == WebViewClient.ERROR_CONNECT || code == WebViewClient.ERROR_IO
+                    || code == WebViewClient.ERROR_TIMEOUT;
+            if (request.isForMainFrame() && networkError && "GET".equalsIgnoreCase(request.getMethod())
+                    && request.getUrl().toString().startsWith(REMOTE_URL_PREFIX)) {
+                onMainDocumentError();
+            }
         }
 
         @Override
@@ -725,7 +929,6 @@ public abstract class WebActivity extends ThemedActivity {
         @Override
         public void onCloseWindow(WebView window) {
             dismissPopup();
-            reloadMainIfRemote();
         }
     }
 
@@ -779,18 +982,6 @@ public abstract class WebActivity extends ThemedActivity {
         @Override
         public void onCloseWindow(WebView window) {
             dismissPopup();
-            reloadMainIfRemote();
-        }
-    }
-
-    private void reloadMainIfRemote() {
-        if (webView == null) {
-            return;
-        }
-        String url = webView.getUrl();
-        if (url != null && url.startsWith(REMOTE_URL_PREFIX)) {
-            Log.i(TAG, "popup closed, reloading main view");
-            webView.reload();
         }
     }
 

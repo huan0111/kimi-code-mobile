@@ -28,6 +28,15 @@ import java.util.Map;
 
 public class MainActivity extends ThemedActivity {
 
+    static final String ACTION_OPEN_NOTIFICATION = "com.ka01.remote.action.OPEN_NOTIFICATION";
+    static final String EXTRA_INTERNAL_TOKEN = "com.ka01.remote.extra.INTERNAL_TOKEN";
+    private static final int REMOTE_REQUEST_BASE = 1000;
+    private static final int REMOTE_REQUEST_LIMIT = 60000;
+    private static final String STATE_RETAINED_SLOT = "retained_slot";
+    private static final String STATE_RETAINED_KEY = "retained_key";
+    private static final String STATE_RETAINED_REQUEST = "retained_request";
+    private static final String STATE_NEXT_REQUEST = "next_request";
+
     private static final long SPLASH_MIN_MS = 700;
     private static final long SPLASH_FADE_IN_MS = 240;
     private static final long SPLASH_FADE_OUT_MS = 180;
@@ -44,13 +53,19 @@ public class MainActivity extends ThemedActivity {
     private AccountStore.Account activeAccount;
     private View splashOverlay;
     private View updateBadge;
+    private TextView updateNotice;
     private UpdatePrompt updatePrompt;
+    private int retainedSlot = -1;
+    private int retainedRequestCode = -1;
+    private int nextRemoteRequestCode = REMOTE_REQUEST_BASE;
+    private String retainedKey = "";
+    private Intent pendingNotificationIntent;
 
-    private final Runnable autoUpdateCheck = new Runnable() {
+    private final AutoUpdateChecker.Listener autoUpdateListener = new AutoUpdateChecker.Listener() {
         @Override
-        public void run() {
-            if (resumed && unlocked) {
-                updatePrompt.checkSilently();
+        public void onUpdateState() {
+            if (!isFinishing() && !isDestroyed()) {
+                refreshUpdateBadge();
             }
         }
     };
@@ -66,6 +81,13 @@ public class MainActivity extends ThemedActivity {
         });
         if (savedInstanceState != null) {
             unlocked = savedInstanceState.getBoolean("unlocked", false);
+            retainedSlot = savedInstanceState.getInt(STATE_RETAINED_SLOT, -1);
+            retainedRequestCode = savedInstanceState.getInt(STATE_RETAINED_REQUEST, -1);
+            nextRemoteRequestCode = savedInstanceState.getInt(STATE_NEXT_REQUEST, REMOTE_REQUEST_BASE);
+            retainedKey = savedInstanceState.getString(STATE_RETAINED_KEY, "");
+        }
+        if (isNotificationIntent(getIntent())) {
+            pendingNotificationIntent = getIntent();
         }
         initMainUi();
         if (unlocked) {
@@ -79,7 +101,6 @@ public class MainActivity extends ThemedActivity {
     protected void onResume() {
         super.onResume();
         resumed = true;
-        internalNavigation = false;
         // 开屏动画期间不弹验证：等动画结束、首页已经就绪再唤醒指纹。
         if (splashPending) {
             return;
@@ -88,21 +109,31 @@ public class MainActivity extends ThemedActivity {
             authenticate();
         } else if (adapter != null) {
             refresh();
-            scheduleAutoUpdateCheck();
+            AutoUpdateChecker.check(this, autoUpdateListener);
         }
         // 刚从系统设置里授权过「安装未知应用」回来，接着把更新装完（待装版本存在 UpdatePrompt 里）。
         // 门禁：只有通过应用锁之后才转发，否则用户切后台回来、指纹还没过就会开始处理本地升级包。
         if (unlocked) {
             updatePrompt.onResume();
+            dispatchPendingNotification();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (isNotificationIntent(intent)) {
+            pendingNotificationIntent = intent;
+            if (unlocked) {
+                dispatchPendingNotification();
+            }
         }
     }
 
     @Override
     protected void onPause() {
         resumed = false;
-        if (splashOverlay != null) {
-            splashOverlay.removeCallbacks(autoUpdateCheck);
-        }
         super.onPause();
     }
 
@@ -162,7 +193,6 @@ public class MainActivity extends ThemedActivity {
     protected void onDestroy() {
         if (splashOverlay != null) {
             splashOverlay.removeCallbacks(splashDone);
-            splashOverlay.removeCallbacks(autoUpdateCheck);
         }
         updatePrompt.destroy();
         super.onDestroy();
@@ -170,6 +200,7 @@ public class MainActivity extends ThemedActivity {
 
     @Override
     protected void onStop() {
+        internalNavigation = false;
         super.onStop();
         if (accountDialog != null) {
             accountDialog.dismiss();
@@ -181,6 +212,10 @@ public class MainActivity extends ThemedActivity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putBoolean("unlocked", unlocked);
+        outState.putInt(STATE_RETAINED_SLOT, retainedSlot);
+        outState.putInt(STATE_RETAINED_REQUEST, retainedRequestCode);
+        outState.putInt(STATE_NEXT_REQUEST, nextRemoteRequestCode);
+        outState.putString(STATE_RETAINED_KEY, retainedKey);
     }
 
     private void authenticate() {
@@ -263,21 +298,18 @@ public class MainActivity extends ThemedActivity {
         // 去系统设置里授权「安装未知应用」会让主页走 onUserLeaveHint 重新锁上，回到前台时
         // onResume 里 unlocked 还是 false；这里补一次转发，解锁后才接得上刚才那次下载安装。
         updatePrompt.onResume();
-        scheduleAutoUpdateCheck();
-    }
-
-    private void scheduleAutoUpdateCheck() {
-        if (splashOverlay == null || !resumed || !unlocked) {
-            return;
-        }
-        splashOverlay.removeCallbacks(autoUpdateCheck);
-        splashOverlay.postDelayed(autoUpdateCheck, 10000L);
+        AutoUpdateChecker.check(this, autoUpdateListener);
+        dispatchPendingNotification();
     }
 
     private void refreshUpdateBadge() {
+        boolean available = UpdateChecker.hasSources(this) && UpdateStore.hasAvailable(this);
         if (updateBadge != null) {
-            updateBadge.setVisibility(UpdateChecker.hasSources(this)
-                    && UpdateStore.hasAvailable(this) ? View.VISIBLE : View.GONE);
+            updateBadge.setVisibility(available ? View.VISIBLE : View.GONE);
+        }
+        if (updateNotice != null) {
+            updateNotice.setVisibility(available && UpdateStore.autoCheckEnabled(this)
+                    ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -287,6 +319,104 @@ public class MainActivity extends ThemedActivity {
                 .setMessage(R.string.lock_hint)
                 .setPositiveButton(R.string.ok, null)
                 .show();
+    }
+
+    private boolean isNotificationIntent(Intent intent) {
+        return intent != null && ACTION_OPEN_NOTIFICATION.equals(intent.getAction())
+                && NotificationCredentials.consume(intent.getStringExtra(EXTRA_INTERNAL_TOKEN));
+    }
+
+    private void dispatchPendingNotification() {
+        if (pendingNotificationIntent == null) {
+            return;
+        }
+        Intent intent = pendingNotificationIntent;
+        pendingNotificationIntent = null;
+        int slot = intent.getIntExtra(WebActivity.EXTRA_SLOT, -1);
+        String accountId = intent.getStringExtra(WebActivity.EXTRA_ACCOUNT_ID);
+        String url = intent.getStringExtra(WebActivity.EXTRA_URL);
+        if (accountId == null || url == null || WebActivity.activityForSlot(slot) == null) {
+            return;
+        }
+        AccountStore.Account account = AccountStore.byId(this, accountId);
+        if (account == null || account.slot != slot) {
+            return;
+        }
+        DeviceStore.Device matched = null;
+        for (DeviceStore.Device device : DeviceStore.load(this, accountId)) {
+            if (url.equals(device.url)) {
+                matched = device;
+                break;
+            }
+        }
+        if (matched == null) {
+            return;
+        }
+        openRemote(slot, account.id, account.name, matched.name, matched.url,
+                intent.getStringExtra(WebActivity.EXTRA_NOTIFY_TAG));
+    }
+
+    private void openRemote(int slot, String accountId, String accountName,
+            String deviceName, String url, String notifyTag) {
+        String key = WebActivity.connectionKey(accountId, url);
+        boolean reuse = retainedSlot == slot && key.equals(retainedKey);
+        if (!reuse) {
+            closeRetainedRemote();
+        }
+        Intent intent = WebActivity.createIntent(this, slot, accountId, accountName, deviceName, url);
+        if (intent == null) {
+            return;
+        }
+        if (notifyTag != null) {
+            intent.putExtra(WebActivity.EXTRA_NOTIFY_TAG, notifyTag);
+        }
+        if (reuse) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            internalNavigation = true;
+            startActivity(intent);
+            return;
+        }
+        int requestCode = nextRemoteRequestCode();
+        internalNavigation = true;
+        startActivityForResult(intent, requestCode);
+        retainedSlot = slot;
+        retainedRequestCode = requestCode;
+        retainedKey = key;
+    }
+
+    private int nextRemoteRequestCode() {
+        int value = nextRemoteRequestCode;
+        nextRemoteRequestCode++;
+        if (nextRemoteRequestCode >= REMOTE_REQUEST_LIMIT) {
+            nextRemoteRequestCode = REMOTE_REQUEST_BASE;
+        }
+        return value;
+    }
+
+    private void closeRetainedRemote() {
+        if (retainedSlot >= 0 && retainedRequestCode >= 0) {
+            finishActivity(retainedRequestCode);
+        }
+        retainedSlot = -1;
+        retainedRequestCode = -1;
+        retainedKey = "";
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == retainedRequestCode && requestCode >= 0) {
+            retainedSlot = -1;
+            retainedRequestCode = -1;
+            retainedKey = "";
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (!moveTaskToBack(true)) {
+            super.onBackPressed();
+        }
     }
 
     private void initMainUi() {
@@ -299,6 +429,13 @@ public class MainActivity extends ThemedActivity {
         // 只在 showSplash 里赋值的话 hideSplash() 就成了空操作，遮罩会一直盖着吃掉所有点击。
         splashOverlay = findViewById(R.id.splash_overlay);
         updateBadge = findViewById(R.id.update_badge);
+        updateNotice = findViewById(R.id.update_notice);
+        updateNotice.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                updatePrompt.showAvailable();
+            }
+        });
 
         activeAccount = AccountStore.active(this);
         adapter = new DeviceAdapter(this);
@@ -310,8 +447,8 @@ public class MainActivity extends ThemedActivity {
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 DeviceStore.Device device = adapter.getItem(position);
                 internalNavigation = true;
-                WebActivity.start(MainActivity.this, activeAccount.slot, activeAccount.id,
-                        activeAccount.name, device.name, device.url);
+                openRemote(activeAccount.slot, activeAccount.id,
+                        activeAccount.name, device.name, device.url, null);
             }
         });
         listView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
@@ -377,6 +514,7 @@ public class MainActivity extends ThemedActivity {
         authenticateThen(new Runnable() {
             @Override
             public void run() {
+                closeRetainedRemote();
                 AccountStore.setActive(MainActivity.this, account.id);
                 activeAccount = account;
                 refresh();
@@ -482,6 +620,7 @@ public class MainActivity extends ThemedActivity {
                             nameInput.requestFocus();
                             return;
                         }
+                        closeRetainedRemote();
                         AccountStore.setActive(MainActivity.this, created.id);
                         activeAccount = created;
                         refresh();
@@ -532,6 +671,7 @@ public class MainActivity extends ThemedActivity {
                 .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
+                        closeRetainedRemote();
                         AccountStore.remove(MainActivity.this, account.id);
                         DeviceStore.removeAll(MainActivity.this, account.id);
                         if (account.id.equals(activeAccount.id)) {
@@ -555,6 +695,7 @@ public class MainActivity extends ThemedActivity {
                 .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
+                        closeRetainedRemote();
                         DeviceStore.remove(MainActivity.this, device);
                         refresh();
                     }

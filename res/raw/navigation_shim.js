@@ -215,8 +215,23 @@
     background: transparent !important;
     color: var(--color-text) !important;
   }
+  [data-ka01-conversation-topbar] > [data-ka01-conversation-back],
+  [data-ka01-conversation-topbar] > [data-ka01-conversation-back] * {
+    -webkit-tap-highlight-color: transparent !important;
+  }
   [data-ka01-conversation-topbar] > [data-ka01-conversation-back]:active {
-    background: var(--color-hover) !important;
+    background: transparent !important;
+  }
+  [data-ka01-conversation-topbar] > [data-ka01-conversation-back][data-ka01-conversation-pressed="true"] {
+    background: var(--color-selected, rgba(0,0,0,.05)) !important;
+  }
+  [data-ka01-conversation-topbar] > [data-ka01-conversation-back]:focus:not(:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  [data-ka01-conversation-topbar] > [data-ka01-conversation-back]:focus-visible {
+    outline: none !important;
+    box-shadow: var(--p-focus-ring) !important;
   }
   [data-ka01-conversation-topbar] > [data-ka01-conversation-back] svg {
     width: 22px !important;
@@ -479,6 +494,29 @@
             back.setAttribute("aria-label", "返回项目列表");
             back.setAttribute("data-ka01-conversation-back", "true");
             back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            var backPointerId = null;
+            function clearBackPointer(event) {
+                if (!event || event.pointerId === backPointerId) {
+                    backPointerId = null;
+                    back.removeAttribute("data-ka01-conversation-pressed");
+                }
+            }
+            back.addEventListener("pointerdown", function (event) {
+                if (event.isPrimary === false || (event.pointerType === "mouse" && event.button !== 0)) {
+                    return;
+                }
+                backPointerId = event.pointerId;
+                back.setAttribute("data-ka01-conversation-pressed", "true");
+            }, {passive: true});
+            back.addEventListener("pointerup", clearBackPointer, {passive: true});
+            back.addEventListener("pointercancel", clearBackPointer, {passive: true});
+            back.addEventListener("lostpointercapture", clearBackPointer, {passive: true});
+            back.addEventListener("pointerout", function (event) {
+                if (event.pointerId === backPointerId
+                    && (!event.relatedTarget || !back.contains(event.relatedTarget))) {
+                    clearBackPointer(event);
+                }
+            }, {passive: true});
             back.addEventListener("click", function (event) {
                 event.preventDefault();
                 event.stopPropagation();
