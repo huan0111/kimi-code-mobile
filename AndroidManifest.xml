@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.ka01.remote"
+    android:versionCode="10"
+    android:versionName="0.1.11-ka01.10">
+
+    <uses-sdk
+        android:minSdkVersion="28"
+        android:targetSdkVersion="34" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
+        android:theme="@style/Theme.KimiRC">
+
+        <activity
+            android:name="com.kimirc.shell.MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.KimiRC.Launcher"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="code-rc.kimi.com" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.kimirc.shell.WebActivity0"
+            android:exported="false"
+            android:process=":acct0"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+
+        <activity
+            android:name="com.kimirc.shell.WebActivity1"
+            android:exported="false"
+            android:process=":acct1"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+
+        <activity
+            android:name="com.kimirc.shell.WebActivity2"
+            android:exported="false"
+            android:process=":acct2"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+
+        <activity
+            android:name="com.kimirc.shell.WebActivity3"
+            android:exported="false"
+            android:process=":acct3"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+
+        <activity
+            android:name="com.kimirc.shell.AddDeviceActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.kimirc.shell.SettingsActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+
+        <activity
+            android:name="com.kimirc.shell.ScanActivity"
+            android:exported="false"
+            android:theme="@style/Theme.KimiRC.Scan"
+            android:screenOrientation="portrait" />
+
+        <receiver
+            android:name="com.kimirc.shell.InstallResultReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.kimirc.shell.action.INSTALL_RESULT" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
