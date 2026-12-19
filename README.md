@@ -121,3 +121,7 @@ bash build.sh
 - 图标、启动图和通知美术来自上游 `assets/logo.png`，源图及重生成脚本一并保留。重新生成图标需要 Pillow；正常构建不需要 Pillow。
 
 详细归属见 `NOTICE`。构建脚本会将 MIT、NOTICE 和 Apache-2.0 文本放入 APK 的 `assets/licenses/`。本目录不包含 CI 发布工作流、私有签名、真实截图、测试数据或构建产物。
+
+## 联系作者
+
+有使用反馈、技术问题或合作想法，欢迎发邮件给我：[tanhuan900111@gmail.com](mailto:tanhuan900111@gmail.com)。
