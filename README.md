@@ -2,7 +2,7 @@
 
 **离开电脑，也能用手机接着指挥 Kimi Code。**
 
-出门前，把任务交给电脑上的 Kimi Code。出门后，随时用手机查看执行进度、处理审批、继续对话，指挥 AI 完成下一步工作。
+Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端。用手机连接电脑上的 Kimi Code Desktop，按项目找到原来的会话，就能查看执行进度、处理权限审批、继续发指令。任务仍在电脑上运行。
 
 **[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.1/Kimi-Code-Mobile-1.1.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.1/Kimi-Code-Mobile-1.1.apk) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.1)
 
@@ -38,11 +38,21 @@
 
 任务仍在电脑上执行。请保持电脑在线并开启 Kimi Code 远程控制。手机端没有常驻保活服务，系统回收应用或登录过期后可能需要重新连接。
 
-## 第一次连接
+## Kimi Code 有手机版吗？
 
-1. 在电脑上打开 Kimi Code，开启「远程控制」，找到配对二维码或链接。
+如果想用手机接着操作电脑上的 Kimi Code，可以按[官方远程控制指南](https://www.kimi.com/code/docs/kimi-code-desktop/remote-control.html)开启远控，用手机浏览器打开电脑端生成的链接。想在安卓手机上安装 App，还可以用 **Kimi Code Mobile**。这是社区独立维护的客户端，支持全屏项目列表、运行状态提示和多设备切换。
+
+**Kimi Code 安卓版 APK 在哪里下载？** [国内下载（腾讯 CNB）](https://cnb.cool/huan0111/kimi-code-mobile/-/releases)和 [GitHub 最新版](https://github.com/huan0111/kimi-code-mobile/releases/latest)提供相同的安装包。请选择以 `.apk` 结尾的文件，手机上不需要解压源码。
+
+**电脑关机后，手机还能继续跑任务吗？** 不能。请保持电脑唤醒、联网并运行 Kimi Code Desktop。手机负责远程操作，文件操作和命令执行仍由电脑完成。
+
+**可以用 iPhone 吗？** 本项目只提供 Android 9 及以上版本的 APK。iPhone 用户可以使用官方远程控制网页。
+
+## 如何用安卓手机远程控制电脑上的 Kimi Code？
+
+1. 确认账号有远程控制权限。在电脑的 Kimi Code Desktop 中打开「设置 → 远程控制」，开启后找到配对二维码或链接。
 2. 在安卓手机上下载并安装上方的 **APK**。发布页里的 Source code 压缩包无需下载。
-3. 打开应用，在「远程设备」页点 **＋**，扫码或粘贴配对链接。保存后点设备名，按提示登录，选择项目和会话。
+3. 打开应用，在「远程设备」页点 **＋**，扫码或粘贴配对链接。保存后点设备名，用与电脑端相同的 Kimi 账号登录，选择项目和会话。请勿分享配对二维码或链接。
 
 ## 已安装的用户怎么升级
 
@@ -140,6 +150,10 @@ bash build.sh
 - 手机图标的源文件为 [artwork/phone.svg](artwork/phone.svg)。构建时直接使用仓库中的 PNG。如需重新生成图标，先用 Node.js 和 Playwright 运行 `node tools/render-phone-svg.cjs`，再安装 Pillow 并依次运行 `python3 tools/make-icons.py` 和 `python3 tools/make-notification-icon.py`。通知栏使用[专用的单色图标](artwork/notification.svg)，由安卓系统根据背景着色。
 
 详细归属见 `NOTICE`。构建脚本会将 MIT、NOTICE 和 Apache-2.0 文本放入 APK 的 `assets/licenses/`。示例图片使用虚构数据。
+
+## Is there a Kimi Code app for Android?
+
+**Kimi Code Mobile** is an unofficial Android client for Kimi Code Desktop. [Download the latest APK](https://github.com/huan0111/kimi-code-mobile/releases/latest) for Android 9 or later. Enable Remote Control on your computer, scan the pairing QR code in the app and sign in with the same Kimi account. You can switch projects, check progress, approve requests and continue existing sessions. Your computer must stay awake and online.
 
 ## 反馈与联系
 
