@@ -1,14 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/app_background"
-    android:orientation="vertical">
+    android:background="@color/app_background">
+
+    <FrameLayout
+        android:id="@+id/web_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <TextView
+        android:id="@+id/offline_notice"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_gravity="top"
+        android:layout_marginTop="50dp"
+        android:background="@drawable/bg_web_bar"
+        android:contentDescription="@string/web_offline_retry"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center_vertical"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:text="@string/web_offline_retry"
+        android:textColor="@color/text_secondary"
+        android:textSize="@dimen/text_body"
+        android:visibility="gone" />
 
     <FrameLayout
         android:id="@+id/web_bar"
         android:layout_width="match_parent"
         android:layout_height="50dp"
+        android:layout_gravity="top"
         android:background="@drawable/bg_web_bar">
 
         <LinearLayout
@@ -53,7 +75,7 @@
             android:layout_marginLeft="12dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/web_back"
-            android:padding="11dp"
+            android:padding="12dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_back" />
 
@@ -77,24 +99,10 @@
         </LinearLayout>
     </FrameLayout>
 
-    <TextView
-        android:id="@+id/offline_notice"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:background="@drawable/bg_web_bar"
-        android:contentDescription="@string/web_offline_retry"
-        android:fontFamily="sans-serif-medium"
-        android:gravity="center_vertical"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp"
-        android:text="@string/web_offline_retry"
-        android:textColor="@color/text_secondary"
-        android:textSize="@dimen/text_body"
-        android:visibility="gone" />
-
-    <FrameLayout
-        android:id="@+id/web_container"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-</LinearLayout>
+    <View
+        android:id="@+id/menu_anchor"
+        android:layout_width="1dp"
+        android:layout_height="50dp"
+        android:layout_gravity="top|end"
+        android:importantForAccessibility="no" />
+</FrameLayout>

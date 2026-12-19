@@ -7,6 +7,11 @@
     <color name="remote_accent">#1783FF</color>
     <color name="remote_accent_fill">#1783FF</color>
     <color name="remote_accent_soft">#E8F3FF</color>
+    <color name="device_background">#FFFFFF</color>
+    <color name="device_surface">#FFFFFF</color>
+    <color name="device_header_surface">#F5F5F5</color>
+    <color name="device_row_border">#E0E0E0</color>
+    <color name="device_row_pressed">#14000000</color>
     <color name="app_background">#F6F7FB</color>
     <color name="surface">#FFFFFF</color>
     <color name="surface_muted">#F9F9FC</color>

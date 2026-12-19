@@ -2,12 +2,15 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_card"
+    android:background="@drawable/bg_device_row"
     android:baselineAligned="false"
     android:gravity="center_vertical"
-    android:minHeight="88dp"
+    android:minHeight="72dp"
     android:orientation="horizontal"
-    android:padding="16dp">
+    android:paddingLeft="12dp"
+    android:paddingTop="12dp"
+    android:paddingRight="12dp"
+    android:paddingBottom="12dp">
 
     <ImageView
         android:layout_width="44dp"

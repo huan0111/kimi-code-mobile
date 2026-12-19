@@ -248,7 +248,7 @@ public abstract class WebActivity extends ThemedActivity {
     }
 
     private void showOverflowMenu(final String accountName) {
-        PopupMenu menu = new PopupMenu(this, findViewById(R.id.web_more));
+        PopupMenu menu = new PopupMenu(this, findViewById(R.id.menu_anchor));
         menu.getMenu().add(0, MENU_RELOAD, 0, R.string.web_reload);
         menu.getMenu().add(0, MENU_LOGIN_STATE, 1, R.string.login_state_title);
         menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
@@ -273,11 +273,33 @@ public abstract class WebActivity extends ThemedActivity {
         menu.show();
     }
 
+    private boolean projectBridgeAvailable() {
+        return navigationActive && navigationOpen && popupView == null && webView != null
+                && !isFinishing() && !isDestroyed() && isRetainableRemotePage();
+    }
+
+    void navigateHomeFromProject() {
+        if (projectBridgeAvailable()) {
+            onBackPressed();
+        }
+    }
+
+    void showNavigationMenu() {
+        if (projectBridgeAvailable()) {
+            showOverflowMenu(accountName);
+        }
+    }
+
+    String projectTitle() {
+        return getString(R.string.navigation_projects);
+    }
+
     private void applyWebBarPolicy() {
         if (navigationOpen) {
             webTitle.setText(R.string.navigation_projects);
             webSubtitle.setVisibility(View.GONE);
-            webBar.setVisibility(View.VISIBLE);
+            webBar.setVisibility(View.INVISIBLE);
+            updateWebContainerInset();
             return;
         }
         webTitle.setText(accountName);
@@ -288,6 +310,20 @@ public abstract class WebActivity extends ThemedActivity {
             webSubtitle.setVisibility(View.GONE);
         }
         webBar.setVisibility(navigationActive ? View.GONE : View.VISIBLE);
+        updateWebContainerInset();
+    }
+
+    private void updateWebContainerInset() {
+        if (container == null) {
+            return;
+        }
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) container.getLayoutParams();
+        int top = navigationActive ? 0
+                : (int) (50f * getResources().getDisplayMetrics().density + 0.5f);
+        if (params.topMargin != top) {
+            params.topMargin = top;
+            container.setLayoutParams(params);
+        }
     }
 
     void setNavigationOpen(boolean open) {

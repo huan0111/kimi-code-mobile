@@ -19,4 +19,29 @@ public final class NavigationBridge {
             }
         });
     }
+
+    @JavascriptInterface
+    public void home() {
+        host.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                host.navigateHomeFromProject();
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void showMenu() {
+        host.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                host.showNavigationMenu();
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public String projectTitle() {
+        return host.projectTitle();
+    }
 }

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="蓝色圆形助手双手捧着竖屏手机">
+<defs>
+  <radialGradient id="orb" cx=".57" cy=".54" r=".62">
+    <stop stop-color="#087bff"/><stop offset=".48" stop-color="#1884ff"/><stop offset=".83" stop-color="#479cff"/><stop offset="1" stop-color="#84c6ff"/>
+  </radialGradient>
+  <linearGradient id="palm" x1=".26" y1=".05" x2=".65" y2=".9">
+    <stop stop-color="#7ac2ff"/><stop offset=".47" stop-color="#409cff"/><stop offset="1" stop-color="#1680fa"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" y1=".18" x2=".74" y2=".85">
+    <stop stop-color="#83c9ff"/><stop offset=".44" stop-color="#2776d4"/><stop offset="1" stop-color="#00366f"/>
+  </linearGradient>
+  <linearGradient id="case" x1=".12" y1=".08" x2=".84" y2=".93">
+    <stop stop-color="#094479"/><stop offset=".45" stop-color="#032f5d"/><stop offset="1" stop-color="#03274d"/>
+  </linearGradient>
+</defs>
+<circle cx="442" cy="438" r="395" fill="url(#orb)"/>
+<path fill="#1783ff" d="M781 186v-62a67 67 0 1 1 67 67h-62a5 5 0 0 1-5-5Z"/>
+<g transform="rotate(-9 540 302)" fill="white">
+  <rect x="389" y="211" rx="49" width="98" height="182"/>
+  <rect x="594" y="211" rx="49" width="98" height="182"/>
+</g>
+<g transform="rotate(10 608 674)">
+  <rect x="444" y="406" width="338" height="547" rx="71" fill="url(#edge)"/>
+  <rect x="456" y="418" width="326" height="535" rx="63" fill="url(#case)"/>
+  <circle cx="526" cy="488" r="37" fill="#042345" stroke="#326eb1" stroke-width="7"/>
+  <circle cx="521" cy="482" r="14" fill="#104376"/>
+  <circle cx="601" cy="487" r="13" fill="#b8dcff"/>
+  <path d="M544 617l66 46-66 46" stroke="white" fill="none" stroke-width="27" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M635 708h61" fill="none" stroke="#159bff" stroke-width="26" stroke-linecap="round"/>
+</g>
+<path fill="url(#palm)" d="M460 643c-49-14-103 1-146 47-45 47-59 109-27 149 30 37 100 29 158-9 58-39 89-111 54-157-10-14-23-24-39-30Z"/>
+<path fill="url(#palm)" d="M820 683c-48-17-108 12-132 57-26 48-3 95 44 113 48 17 108-8 130-56 21-49 3-98-42-114Z"/>
+</svg>

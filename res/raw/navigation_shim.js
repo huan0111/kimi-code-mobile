@@ -4,6 +4,7 @@
     }
 
     var current = null;
+    var notifiedOpen = null;
     var scheduled = false;
     var saved = { scrollTop: 0, expanded: {}, returnToNavigator: false };
     var PROJECT_LABELS = ["项目", "Projects", "按项目", "Group by project", "By project"];
@@ -26,6 +27,8 @@
     justify-content: stretch !important;
     padding: 0 !important;
     background: var(--color-bg, #fff) !important;
+    opacity: 1 !important;
+    transition: none !important;
     animation: none !important;
   }
   [data-ka01-project-nav] {
@@ -39,8 +42,10 @@
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    padding: env(safe-area-inset-top, 0px) 0 0 !important;
+    padding: 0 !important;
     background: var(--color-bg, #fff) !important;
+    opacity: 1 !important;
+    transition: none !important;
     transform: none !important;
     animation: none !important;
     overflow: hidden !important;
@@ -54,6 +59,55 @@
   }
   [data-ka01-nav-overlay] > .sheet-scrim {
     display: none !important;
+  }
+  [data-ka01-project-topbar] {
+    flex: none !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    height: 50px !important;
+    padding: 0 12px !important;
+    border-bottom: var(--p-hairline, .5px) solid var(--color-line) !important;
+    background: var(--color-surface) !important;
+    color: var(--color-text) !important;
+    font-family: var(--font-ui) !important;
+    user-select: none !important;
+  }
+  [data-ka01-project-topbar] > button {
+    flex: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: var(--color-text) !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  [data-ka01-project-topbar] > button:active {
+    background: var(--color-selected) !important;
+  }
+  [data-ka01-project-topbar] > button:focus-visible {
+    outline: none !important;
+    box-shadow: var(--p-focus-ring) !important;
+  }
+  [data-ka01-project-topbar] > button svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  [data-ka01-project-title] {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
   }
   [data-ka01-project-nav] .ui-dialog__head {
     flex: 0 0 auto !important;
@@ -261,6 +315,7 @@
     text-overflow: ellipsis !important;
     text-align: center !important;
     white-space: nowrap !important;
+    font-weight: 400 !important;
   }
 }
 @keyframes ka01-nav-spin { to { transform: rotate(360deg); } }
@@ -441,7 +496,55 @@
         }
     }
 
+    function ensureProjectTopbar(dialog) {
+        if (dialog.querySelector('[data-ka01-project-topbar]')) {
+            return;
+        }
+        var bar = document.createElement("div");
+        bar.setAttribute("data-ka01-project-topbar", "true");
+        var back = document.createElement("button");
+        back.type = "button";
+        back.setAttribute("aria-label", "返回设备");
+        back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        back.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (window.AndroidNavigation && window.AndroidNavigation.home) {
+                window.AndroidNavigation.home();
+            }
+        });
+        var title = document.createElement("span");
+        title.setAttribute("data-ka01-project-title", "true");
+        var label = "项目";
+        try {
+            if (window.AndroidNavigation && window.AndroidNavigation.projectTitle) {
+                label = window.AndroidNavigation.projectTitle() || label;
+            }
+        } catch (e) {
+        }
+        title.textContent = label;
+        var menu = document.createElement("button");
+        menu.type = "button";
+        menu.setAttribute("aria-label", "更多");
+        menu.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.2 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z M12 12 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z M12 18.8 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z" fill="currentColor"/></svg>';
+        menu.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (window.AndroidNavigation && window.AndroidNavigation.showMenu) {
+                window.AndroidNavigation.showMenu();
+            }
+        });
+        bar.appendChild(back);
+        bar.appendChild(title);
+        bar.appendChild(menu);
+        dialog.insertBefore(bar, dialog.firstChild);
+    }
+
     function notify(open) {
+        if (notifiedOpen === open) {
+            return;
+        }
+        notifiedOpen = open;
         try {
             if (window.AndroidNavigation) {
                 window.AndroidNavigation.setOpen(open);
@@ -454,6 +557,10 @@
         clearPressed();
         if (!current) {
             return;
+        }
+        var projectTopbar = current.querySelector('[data-ka01-project-topbar]');
+        if (projectTopbar) {
+            projectTopbar.remove();
         }
         current.removeAttribute("data-ka01-project-nav");
         current.removeAttribute("data-ka01-restored");
@@ -549,6 +656,7 @@
         }
         current = dialog;
         dialog.setAttribute("data-ka01-project-nav", "true");
+        ensureProjectTopbar(dialog);
         var overlay = dialog.closest('.ui-dialog__overlay, .sheet-root');
         if (overlay) {
             overlay.setAttribute("data-ka01-nav-overlay", "true");
@@ -772,7 +880,18 @@
         }
     };
 
-    var observer = new MutationObserver(schedule);
+    var observer = new MutationObserver(function () {
+        var dialog = findDialog();
+        if (dialog) {
+            notify(true);
+        } else if (current && !visible(current)) {
+            if (!saved.returnToNavigator) {
+                saveState();
+            }
+            clearMarker();
+        }
+        schedule();
+    });
     observer.observe(document.documentElement, {
         childList: true,
         subtree: true,
