@@ -4,7 +4,7 @@
 
 出门前，把任务交给电脑上的 Kimi Code。出门后，随时用手机查看执行进度、处理审批、继续对话，指挥 AI 完成下一步工作。
 
-**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/v1.0/Kimi-Code-Mobile-1.0.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/v1.0/Kimi-Code-Mobile-1.0.apk) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/v1.0)
+**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.0/Kimi-Code-Mobile-1.0.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.0/Kimi-Code-Mobile-1.0.apk) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.0)
 
 非官方安卓版 · Android 9+ · **1.0 正式版**
 

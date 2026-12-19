@@ -253,15 +253,14 @@ final class UpdatePrompt {
         TextView notesLabel = content.findViewById(R.id.update_notes_label);
         TextView source = content.findViewById(R.id.update_source);
         current.setText(activity.getString(R.string.settings_version_value,
-                UpdateChecker.installedVersionName(activity),
-                UpdateChecker.installedVersionCode(activity)));
-        latest.setText(activity.getString(R.string.settings_version_value,
-                info.versionName, info.versionCode));
-        if (info.notes.isEmpty()) {
+                UpdateChecker.installedVersionName(activity)));
+        latest.setText(activity.getString(R.string.settings_version_value, info.versionName));
+        String visibleNotes = displayNotes(info.notes);
+        if (visibleNotes.isEmpty()) {
             notes.setVisibility(View.GONE);
             notesLabel.setVisibility(View.GONE);
         } else {
-            notes.setText(info.notes);
+            notes.setText(visibleNotes);
         }
         source.setText(activity.getString(R.string.update_source_line,
                 UpdateChecker.sourceName(activity, info.source)));
@@ -291,6 +290,21 @@ final class UpdatePrompt {
                 dialog.dismiss();
             }
         });
+    }
+
+    private String displayNotes(String raw) {
+        StringBuilder visible = new StringBuilder();
+        String[] lines = raw.replace("\r", "").split("\n");
+        for (String line : lines) {
+            if (line.contains("版本代码") || line.contains("versionCode")) {
+                continue;
+            }
+            if (visible.length() > 0) {
+                visible.append('\n');
+            }
+            visible.append(line);
+        }
+        return visible.toString().trim();
     }
 
     private void showCheckFailure(int code) {

@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 
 APP_NAME="Kimi-Code-Mobile"
 VERSION_NAME="1.0"
-VERSION_CODE=16
+VERSION_CODE=17
 MIN_SDK=28
 TARGET_SDK=34
 

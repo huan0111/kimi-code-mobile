@@ -221,7 +221,7 @@ public class SettingsActivity extends ThemedActivity {
     private String versionLabel() {
         try {
             PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
-            return getString(R.string.settings_version_value, info.versionName, info.versionCode);
+            return getString(R.string.settings_version_value, info.versionName);
         } catch (PackageManager.NameNotFoundException e) {
             return getString(R.string.settings_version_unknown);
         }
