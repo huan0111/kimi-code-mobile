@@ -325,6 +325,12 @@
     white-space: nowrap !important;
     font-weight: 400 !important;
   }
+  .u-turn .u-bub.turn-anchor .u-text {
+    font-family: var(--markdown-font-family, var(--font-ui, sans-serif)) !important;
+    font-size: var(--markdown-body-font-size, 14px) !important;
+    font-weight: var(--markdown-font-weight-regular, 400) !important;
+    line-height: var(--markdown-body-line-height, 22px) !important;
+  }
 }
 @keyframes ka01-nav-spin { to { transform: rotate(360deg); } }
 `;
