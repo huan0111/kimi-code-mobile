@@ -4,7 +4,9 @@ Kimi Code Mobile 是一款**非官方** Android 客户端，用于在手机中�
 
 本项目基于 [KimiRC 0.1.11](https://github.com/Yann-Up/coding-for-rc) 修改，保留其 MIT 许可与署名。Kimi Code Mobile 与 Moonshot AI 没有隶属、授权或背书关系；“Kimi”“Kimi Code”等名称归相应权利人所有。
 
-当前源码版本：`0.1.11-ka01.10 (10)`，包名：`com.ka01.remote`。
+**下载 Android 安装包**　[腾讯 CNB 国内下载](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/v0.1.11-ka01.10/Kimi-Code-Mobile-0.1.11-ka01.10.apk) · [GitHub 下载](https://github.com/huan0111/kimi-code-mobile/releases/download/v0.1.11-ka01.10/Kimi-Code-Mobile-0.1.11-ka01.10.apk) · [发布说明与校验值](https://github.com/huan0111/kimi-code-mobile/releases/tag/v0.1.11-ka01.10)
+
+当前版本为 `0.1.11-ka01.10 (10)`，包名为 `com.ka01.remote`。两个下载地址提供同一份 APK。
 
 ## 功能
 
@@ -24,7 +26,7 @@ Kimi Code Mobile 是一款**非官方** Android 客户端，用于在手机中�
 - 覆盖升级必须保持 `com.ka01.remote` 包名、更高的 `versionCode` 和相同签名证书。签名不同的版本不能直接覆盖，请先备份并谨慎决定如何处理，不要为升级而泄露或清除账号数据。
 - 在 Kimi Code Desktop 的官方远控页面生成配对链接，通过应用扫码或粘贴添加设备。
 
-**当前 APK 尚未公开，首版测试期没有可下载的更新。** 首次 `.10` 试装使用本人取得的本地 APK 手动安装；已有 `.9` 的用户通过本地 APK 覆盖升级到 `.10`，不能依赖在线更新取得首版。
+已安装 `.9` 的用户请先下载 APK，在「设置 → 选择本地升级包」中覆盖安装。已安装 `.10` 的用户无需重复下载。
 
 可使用 Android SDK Build Tools 核对 APK：
 
@@ -39,14 +41,12 @@ macOS 可使用 `shasum -a 256` 替代 `sha256sum`。
 
 “设置 → 选择本地升级包”始终可用。应用会先复制到私有缓存，再校验包名、版本、签名，最后交给 Android 系统显示安装确认。
 
-`.10` 试装版在构建时明确配置以下两个自有地址：
+从 `.10` 开始，可以在「设置 → 版本」手动检查更新，也可以在设置中开启自动检查。应用从以下地址读取最新版本信息。
 
 - CNB 清单：`https://cnb.cool/huan0111/kimi-code-mobile/-/git/raw/main/latest.json`
 - GitHub API：`https://api.github.com/repos/huan0111/kimi-code-mobile/releases/latest`
 
-首版测试期尚未发布可下载的更新，上述位置可能暂时没有 Release 或清单。此时手动检查可能提示暂时无法获取更新信息，后台检查失败则保持静默；不会把失败伪报为“已是最新版”，也不针对 404 做特殊测试处理。
-
-更新流程为：首页解锁约 10 秒后后台检查，每 24 小时最多一次；发现新版本后显示红点，由用户主动查看更新内容并同意下载。CNB 优先，失败后回退 GitHub；下载可取消或重试，交系统安装前再次校验文件完整性、包名、版本与签名。
+开启自动检查后，应用会在首页解锁约 10 秒后后台检查，每 24 小时最多一次。应用优先访问 CNB，失败后尝试 GitHub。发现新版时显示红点，由你确认下载和安装。下载可取消或重试，交给系统安装前会再次校验文件完整性、包名、版本和签名。
 
 ## 隐私与数据流
 
@@ -103,7 +103,7 @@ export RELEASE_KEY_PASS_FILE=/path/to/private-key-pass.txt
 
 ### 配置双源并构建
 
-构建脚本接受两个可选环境变量；不配置时不启用在线更新。本 `.10` 试装版的正式构建显式使用：
+构建脚本接受两个可选环境变量。留空时不启用在线更新。本站发布的 `.10` 使用以下配置。
 
 ```bash
 export KA01_UPDATE_CNB_MANIFEST_URL="https://cnb.cool/huan0111/kimi-code-mobile/-/git/raw/main/latest.json"
