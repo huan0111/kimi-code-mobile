@@ -139,6 +139,10 @@
     border-top: 1px solid var(--color-subtle, rgba(0,0,0,.06)) !important;
     font-weight: 600 !important;
   }
+  /* The actions section already draws the first divider. Keep the row geometry. */
+  [data-ka01-project-nav] .actions ~ .mlist > .mgroup.ka01-project-row:first-child {
+    border-top-color: transparent !important;
+  }
   [data-ka01-project-nav] .ka01-project-row .mgh-name {
     color: var(--color-text) !important;
   }

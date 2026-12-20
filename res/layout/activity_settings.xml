@@ -82,6 +82,7 @@
                 </LinearLayout>
 
                 <Switch
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:id="@+id/screenshot_switch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
@@ -260,6 +261,7 @@
                 </LinearLayout>
 
                 <Switch
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:id="@+id/auto_update_switch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />

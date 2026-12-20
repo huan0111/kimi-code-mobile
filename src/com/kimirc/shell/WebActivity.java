@@ -101,6 +101,7 @@ public abstract class WebActivity extends ThemedActivity {
     private NotificationBridge notifyBridge;
     private String notifyShim;
     private String navigationShim;
+    private String pressFeedback;
     private boolean navigationOpen;
     private boolean navigationActive;
     private boolean navigationBackInFlight;
@@ -826,6 +827,15 @@ public abstract class WebActivity extends ThemedActivity {
         }
     }
 
+    private void injectPressFeedback(WebView view) {
+        if (pressFeedback == null) {
+            pressFeedback = readRawScript(R.raw.press_feedback, "press feedback");
+        }
+        if (pressFeedback != null) {
+            view.evaluateJavascript(pressFeedback, null);
+        }
+    }
+
     private void injectNavigationShim(WebView view) {
         if (navigationShim == null) {
             navigationShim = readRawScript(R.raw.navigation_shim, "project navigation shim");
@@ -858,6 +868,7 @@ public abstract class WebActivity extends ThemedActivity {
             currentMainUrl = url;
             mainDocumentFailed = false;
             resetNavigation();
+            injectPressFeedback(view);
             injectNotifyShim(view);
             injectNavigationShim(view);
         }
@@ -868,6 +879,7 @@ public abstract class WebActivity extends ThemedActivity {
             if (!mainDocumentFailed) {
                 onMainDocumentFinished();
             }
+            injectPressFeedback(view);
             injectNotifyShim(view);
             injectNavigationShim(view);
             captureNickname(view, view.getUrl());
@@ -972,12 +984,14 @@ public abstract class WebActivity extends ThemedActivity {
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             super.onPageStarted(view, url, favicon);
+            injectPressFeedback(view);
             injectNotifyShim(view);
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
+            injectPressFeedback(view);
             injectNotifyShim(view);
         }
 
