@@ -30,6 +30,7 @@ public class MainActivity extends ThemedActivity {
 
     static final String ACTION_OPEN_NOTIFICATION = "com.ka01.remote.action.OPEN_NOTIFICATION";
     static final String EXTRA_INTERNAL_TOKEN = "com.ka01.remote.extra.INTERNAL_TOKEN";
+    private static final int CONFIRM_LOCK = 901;
     private static final int REMOTE_REQUEST_BASE = 1000;
     private static final int REMOTE_REQUEST_LIMIT = 60000;
     private static final String STATE_RETAINED_SLOT = "retained_slot";
@@ -39,9 +40,10 @@ public class MainActivity extends ThemedActivity {
 
     private static final long SPLASH_MIN_MS = 700;
     private static final long SPLASH_FADE_IN_MS = 240;
-    private static final long SPLASH_FADE_OUT_MS = 180;
 
     private boolean unlocked;
+    private boolean resumeDevice;
+    private boolean openingRemote;
     private boolean resumed;
     private boolean splashPending;
     private boolean internalNavigation;
@@ -73,6 +75,8 @@ public class MainActivity extends ThemedActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        StartupStore.initialize(this);
+        resumeDevice = savedInstanceState == null && Intent.ACTION_MAIN.equals(getIntent().getAction());
         updatePrompt = new UpdatePrompt(this, new Runnable() {
             @Override
             public void run() {
@@ -80,13 +84,14 @@ public class MainActivity extends ThemedActivity {
             }
         });
         if (savedInstanceState != null) {
-            unlocked = savedInstanceState.getBoolean("unlocked", false);
+            unlocked = !StartupStore.locked(this) && savedInstanceState.getBoolean("unlocked", false);
             retainedSlot = savedInstanceState.getInt(STATE_RETAINED_SLOT, -1);
             retainedRequestCode = savedInstanceState.getInt(STATE_RETAINED_REQUEST, -1);
             nextRemoteRequestCode = savedInstanceState.getInt(STATE_NEXT_REQUEST, REMOTE_REQUEST_BASE);
             retainedKey = savedInstanceState.getString(STATE_RETAINED_KEY, "");
         }
         if (isNotificationIntent(getIntent())) {
+            resumeDevice = false;
             pendingNotificationIntent = getIntent();
         }
         initMainUi();
@@ -101,6 +106,10 @@ public class MainActivity extends ThemedActivity {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        if (openingRemote) {
+            openingRemote = false;
+            hideSplash();
+        }
         // 开屏动画期间不弹验证：等动画结束、首页已经就绪再唤醒指纹。
         if (splashPending) {
             return;
@@ -115,7 +124,7 @@ public class MainActivity extends ThemedActivity {
         // 门禁：只有通过应用锁之后才转发，否则用户切后台回来、指纹还没过就会开始处理本地升级包。
         if (unlocked) {
             updatePrompt.onResume();
-            dispatchPendingNotification();
+            dispatchStartup();
         }
     }
 
@@ -123,6 +132,7 @@ public class MainActivity extends ThemedActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (!Intent.ACTION_MAIN.equals(intent.getAction())) resumeDevice = false;
         if (isNotificationIntent(intent)) {
             pendingNotificationIntent = intent;
             if (unlocked) {
@@ -144,6 +154,7 @@ public class MainActivity extends ThemedActivity {
             internalNavigation = false;
             return;
         }
+        resumeDevice = true;
         unlocked = false;
     }
 
@@ -167,19 +178,8 @@ public class MainActivity extends ThemedActivity {
                 return;
             }
             splashPending = false;
-            splashOverlay.animate()
-                    .alpha(0f)
-                    .setDuration(SPLASH_FADE_OUT_MS)
-                    .withEndAction(new Runnable() {
-                        @Override
-                        public void run() {
-                            hideSplash();
-                            if (resumed && !unlocked) {
-                                authenticate();
-                            }
-                        }
-                    })
-                    .start();
+            // Keep the splash over the device list until the destination is known.
+            if (resumed && !unlocked) authenticate();
         }
     };
 
@@ -232,7 +232,19 @@ public class MainActivity extends ThemedActivity {
 
     private void startAuthentication() {
         KeyguardManager keyguard = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-        if (keyguard != null && keyguard.isDeviceSecure()) {
+        if (StartupStore.locked(this) && keyguard != null && keyguard.isDeviceSecure()) {
+            // Android 9 does not have BiometricPrompt.Builder.setDeviceCredentialAllowed.
+            if (Build.VERSION.SDK_INT < 29) {
+                Intent confirm = keyguard.createConfirmDeviceCredentialIntent(
+                        getString(R.string.lock_title), getString(R.string.lock_desc));
+                if (confirm == null) {
+                    cancelAuthentication();
+                } else {
+                    internalNavigation = true;
+                    startActivityForResult(confirm, CONFIRM_LOCK);
+                }
+                return;
+            }
             showBiometricPrompt();
             return;
         }
@@ -241,7 +253,7 @@ public class MainActivity extends ThemedActivity {
             runPendingAction();
         } else {
             onUnlocked();
-            showNoLockscreenHint();
+            if (StartupStore.locked(this) && !openingRemote) showNoLockscreenHint();
         }
     }
 
@@ -271,13 +283,15 @@ public class MainActivity extends ThemedActivity {
 
                     @Override
                     public void onAuthenticationError(int errorCode, CharSequence errString) {
-                        switchAuthPending = false;
-                        pendingAction = null;
-                        if (!unlocked) {
-                            finish();
-                        }
+                        cancelAuthentication();
                     }
                 });
+    }
+
+    private void cancelAuthentication() {
+        switchAuthPending = false;
+        pendingAction = null;
+        if (!unlocked) finish();
     }
 
     private void runPendingAction() {
@@ -299,7 +313,23 @@ public class MainActivity extends ThemedActivity {
         // onResume 里 unlocked 还是 false；这里补一次转发，解锁后才接得上刚才那次下载安装。
         updatePrompt.onResume();
         AutoUpdateChecker.check(this, autoUpdateListener);
-        dispatchPendingNotification();
+        dispatchStartup();
+    }
+
+    private void dispatchStartup() {
+        if (!resumed || openingRemote || isFinishing()) return;
+        boolean restore = resumeDevice;
+        resumeDevice = false;
+        if (pendingNotificationIntent != null) {
+            dispatchPendingNotification();
+        } else if (restore && (!StartupStore.locked(this) || StartupStore.secure(this))) {
+            DeviceStore.Device device = StartupStore.last(this, activeAccount.id);
+            if (device != null) {
+                openRemote(activeAccount.slot, activeAccount.id, activeAccount.name,
+                        device.name, device.url, null);
+            }
+        }
+        if (!openingRemote) hideSplash();
     }
 
     private void refreshUpdateBadge() {
@@ -367,6 +397,8 @@ public class MainActivity extends ThemedActivity {
         if (intent == null) {
             return;
         }
+        openingRemote = true;
+        if (notifyTag == null) StartupStore.remember(this, accountId, key);
         if (notifyTag != null) {
             intent.putExtra(WebActivity.EXTRA_NOTIFY_TAG, notifyTag);
         }
@@ -405,6 +437,17 @@ public class MainActivity extends ThemedActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == CONFIRM_LOCK) {
+            if (resultCode != RESULT_OK) {
+                cancelAuthentication();
+            } else if (switchAuthPending) {
+                switchAuthPending = false;
+                runPendingAction();
+            } else {
+                onUnlocked();
+            }
+            return;
+        }
         if (requestCode == retainedRequestCode && requestCode >= 0) {
             retainedSlot = -1;
             retainedRequestCode = -1;
@@ -672,6 +715,7 @@ public class MainActivity extends ThemedActivity {
                     @Override
                     public void onClick(DialogInterface d, int which) {
                         closeRetainedRemote();
+                        StartupStore.forget(MainActivity.this, account.id, null);
                         AccountStore.remove(MainActivity.this, account.id);
                         DeviceStore.removeAll(MainActivity.this, account.id);
                         if (account.id.equals(activeAccount.id)) {
@@ -696,6 +740,7 @@ public class MainActivity extends ThemedActivity {
                     @Override
                     public void onClick(DialogInterface d, int which) {
                         closeRetainedRemote();
+                        StartupStore.forget(MainActivity.this, device.accountId, device.url);
                         DeviceStore.remove(MainActivity.this, device);
                         refresh();
                     }

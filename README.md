@@ -4,9 +4,9 @@
 
 Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源。它通过 Kimi Code Desktop 的远程控制功能连接电脑。在手机上展开项目，就能看到哪些会话还在运行。点进原会话，查看进度、处理审批或继续发指令。任务仍在电脑上执行。
 
-**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.2/Kimi-Code-Mobile-1.2.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.2/Kimi-Code-Mobile-1.2.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.2)
+**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.3/Kimi-Code-Mobile-1.3.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.3/Kimi-Code-Mobile-1.3.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.3)
 
-非官方安卓版 · Android 9+ · **[1.2 正式版](https://github.com/huan0111/kimi-code-mobile/releases/latest)**
+非官方安卓版 · Android 9+ · **[1.3 正式版](https://github.com/huan0111/kimi-code-mobile/releases/latest)**
 
 认准双手捧着手机的蓝色助手图标。已有用户可在「设置 → 检查更新」中直接升级，无需卸载。
 
@@ -20,6 +20,7 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 
 - **按项目找会话。** 展开「移动端开发」，就能在同一个项目下找到设计界面和测试应用的两段对话。
 - **看哪个任务还在跑。** 上图中，蓝字「设计手机界面」是当前会话。另一行的转圈表示「测试新版应用」还在执行。
+- **找最近的会话。** 滑到项目列表底部，「最近」按更新时间列出当前设备上已加载的最多三条会话。点一下就能回去，即使项目已经收起。
 - **返回原来的位置。** 从会话返回项目列表时，尽量保留展开的项目和滚动位置。再返回就是设备页，可以换电脑或进入设置。
 
 ## 熟悉的 Kimi Code 界面
@@ -32,6 +33,7 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 
 ## 切换应用、网络和设备
 
+- **重新打开应用。** 配对后优先连接上次使用的电脑，尽量回到原会话或项目列表。电脑离线时，可以重试或切换设备。升级后如果保存了多台电脑，首次可能需要手动选一次。
 - **切出去回消息。** 短暂离开后再回来，或回到设备列表再点同一台电脑，应用会尽量保留原页面，减少重复加载。
 - **路上网络不稳。** 已打开的页面不会因切回前台就被强制刷新。首次打开因断网失败时，恢复联网后会自动重试，也可以点提示手动重试。
 - **有几台电脑或多个账号。** 可以保存多台设备，各账号的登录状态独立。应用只保留最近打开的一台设备的页面，切换设备或账号时会关闭上一页。
@@ -47,7 +49,7 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 ## 升级应用
 
 - **手动更新** 在「远程设备 → 设置 → 检查更新」中查看新版。较早版本的入口叫「版本」。
-- **自动检查** 开启自动检查后，解锁时在后台检查，每 24 小时最多一次。首页出现「有新版本」时，由你决定是否下载安装。
+- **自动检查** 开启自动检查后，打开应用时在后台检查，每 24 小时最多一次。首页出现「有新版本」时，由你决定是否下载安装。
 - **本地升级** 可下载本项目签名相同、版本更高的 APK，在「设置 → 选择本地升级包」中打开。无需卸载旧版。
 
 ## 隐私与安装校验
@@ -56,6 +58,7 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 
 - 登录、Cookie、配对和对话由 WebView 与 `https://code-rc.kimi.com/` 等官方 Kimi 域名交互。使用官方服务时，相应数据仍受官方服务规则约束。
 - 配对链接使用 Android Keystore 的 AES-GCM 密钥加密后保存在本机。各账号使用独立进程和 WebView 数据目录隔离登录状态。
+- 新安装默认关闭应用锁，可在设置中开启。升级保留原来已生效的应用锁。用于恢复会话的标识在本机加密保存。
 - “登录状态”面板只有在本人通过系统锁屏验证后才读取并显示 Cookie，默认掩码，面板强制截屏保护。
 - 系统通知使用固定状态文案，不携带页面标题或对话正文。通知与截屏保护默认值偏向隐藏内容。
 - 应用只向本项目的 CNB 和 GitHub 更新源检查版本。请求不包含账号、Cookie、配对链接、项目名或对话内容。下载地址和重定向受域名及仓库路径限制。
@@ -82,13 +85,13 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 也可以使用 Android SDK Build Tools 核对 APK。
 
 ```bash
-apksigner verify --print-certs Kimi-Code-Mobile-1.2.apk
-sha256sum Kimi-Code-Mobile-1.2.apk
+apksigner verify --print-certs Kimi-Code-Mobile-1.3.apk
+sha256sum Kimi-Code-Mobile-1.3.apk
 ```
 
 macOS 可使用 `shasum -a 256` 替代 `sha256sum`。
 
-发布前可在仓库根目录运行 `python3 tools/check-release.py --git dist/Kimi-Code-Mobile-1.2.apk`，离线核对构建版本、下载链接、安装包大小和首页提交说明。
+发布前可在仓库根目录运行 `python3 tools/check-release.py --git dist/Kimi-Code-Mobile-1.3.apk`，离线核对构建版本、下载链接、安装包大小和首页提交说明。
 
 ## 自行构建
 
@@ -123,7 +126,7 @@ export RELEASE_KEY_PASS_FILE=/path/to/private-key-pass.txt
 
 ### 配置双源并构建
 
-构建脚本接受两个可选环境变量。留空时不启用在线更新。1.2 正式版使用以下配置。
+构建脚本接受两个可选环境变量。留空时不启用在线更新。1.3 正式版使用以下配置。
 
 ```bash
 export KA01_UPDATE_CNB_MANIFEST_URL="https://cnb.cool/huan0111/kimi-code-mobile/-/git/raw/main/latest.json"

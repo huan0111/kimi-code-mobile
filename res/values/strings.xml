@@ -66,10 +66,10 @@
     <string name="account_close">关闭</string>
     <string name="settings_title">设置</string>
     <string name="settings_app_lock">应用锁</string>
-    <string name="settings_app_lock_on">已开启</string>
-    <string name="settings_app_lock_off">未生效</string>
-    <string name="settings_app_lock_hint_on">进入应用需用系统锁屏验证身份</string>
-    <string name="settings_app_lock_hint_off">系统未设置锁屏，请设置密码或指纹</string>
+    <string name="settings_app_lock_hint">开启后，启动应用和切换账号时验证身份</string>
+    <string name="settings_app_lock_unavailable">请先在系统中设置锁屏密码或指纹</string>
+    <string name="settings_app_lock_disable">验证身份后关闭应用锁</string>
+    <string name="web_switch_device">切换设备</string>
     <string name="settings_version">检查更新</string>
     <string name="settings_version_value">%1$s</string>
     <string name="settings_version_unknown">未知</string>

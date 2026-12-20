@@ -132,6 +132,26 @@
   [data-ka01-project-nav] [data-ka01-project-tabs] {
     display: none !important;
   }
+  [data-ka01-recent] {
+    margin: 20px 0 0;
+    color: var(--color-text);
+    font-family: var(--markdown-font-family, var(--font-ui, sans-serif));
+    font-size: var(--markdown-body-font-size, 14px);
+  }
+  [data-ka01-recent] > strong {
+    display: block; padding: 0 8px 6px; font-weight: 600;
+  }
+  [data-ka01-recent] > button {
+    display: flex; align-items: center; width: 100%; min-height: 48px;
+    background: transparent; border: 0; border-radius: 8px; padding: 0 8px;
+    color: inherit; font: inherit; font-weight: 400; text-align: left;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  [data-ka01-recent] > button:active { background: var(--color-selected,rgba(0,0,0,.05)) !important; }
+  [data-ka01-recent] > button[aria-current="true"] { color: var(--color-accent); }
+  [data-ka01-recent] > button > span {
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
   [data-ka01-project-nav] .ka01-project-row {
     min-height: 52px !important;
     margin-top: 8px !important;
@@ -489,7 +509,7 @@
     function markRows(dialog) {
         var projects = projectRows(dialog);
         for (var i = 0; i < projects.length; i++) {
-            projects[i].classList.add("ka01-project-row");
+            if (!projects[i].classList.contains("ka01-project-row")) projects[i].classList.add("ka01-project-row");
             var workspace = projects[i].getAttribute("data-workspace-id") || projects[i].getAttribute("data-project-id");
             if (workspace === "unassigned" || workspace === "uncategorized") {
                 projects[i].setAttribute("data-ka01-unclassified", "true");
@@ -508,7 +528,7 @@
         var sessions = sessionRows(dialog);
         for (var j = 0; j < sessions.length; j++) {
             var row = sessions[j];
-            row.classList.add("ka01-session-row");
+            if (!row.classList.contains("ka01-session-row")) row.classList.add("ka01-session-row");
             var running = row.querySelector('.kw-dot--running, [data-status="running"], [data-state="running"], [data-session-status="running"], .t.run');
             row.classList.toggle("ka01-session-running", !!running);
         }
@@ -656,10 +676,118 @@
         }
     }
 
+    // The grouped mobile list exposes .time instead of a stable timestamp on older builds.
+    function recentTime(row, now) {
+        var raw = row.getAttribute("data-updated-at");
+        var t = row.querySelector("time[datetime]");
+        if (t) raw = t.getAttribute("datetime");
+        if (raw) {
+            var stamp = /^\d+$/.test(raw) ? Number(raw) : Date.parse(raw);
+            if (isFinite(stamp)) return stamp < 1e11 ? stamp * 1000 : stamp;
+        }
+        var label = (text(row.querySelector(".time")) || "").toLowerCase();
+        if (/^(now|just now|刚刚|刚才|今天)$/.test(label)) return now;
+        var m = /^(\d+)\s*(s|m|h|d|w|mo|y|秒|分钟|小时|天|周)(?: ago|前)?$/.exec(label);
+        if (m) return now - Number(m[1]) * 1000 * ({
+            s:1, m:60, h:3600, d:86400, w:604800, mo:2592000, y:31536000,
+            秒:1, 分钟:60, 小时:3600, 天:86400, 周:604800
+        })[m[2]];
+        var date = new Date(now);
+        if (/^(昨天|yesterday)$/.test(label)) return date.setHours(-12,0,0,0);
+        m = /^(\d{1,2}):(\d{2})$/.exec(label);
+        if (m) return date.setHours(+m[1],+m[2],0,0);
+        m = /^(\d{1,2})[/-](\d{1,2})$/.exec(label);
+        if (m) {
+            date.setMonth(+m[1]-1,+m[2]);
+            if (date.getTime()>now) date.setFullYear(date.getFullYear()-1);
+            return date.getTime();
+        }
+        return 0;
+    }
+
+    function recentSessions(dialog) {
+        var list = dialog.querySelector(".mlist");
+        var section = dialog.querySelector("[data-ka01-recent]");
+        if (!list) {
+            if (section) section.remove();
+            return;
+        }
+        var now = Date.now(), rows = [], seen = new Set();
+        list.querySelectorAll(".mgroup .srow").forEach(function (row, order) {
+            var title = text(row.querySelector(".t"));
+            var id = row.getAttribute("data-session-id");
+            if (!title || (id && seen.has(id))) return;
+            if (id) seen.add(id);
+            rows.push({ row:row, title:title, time:recentTime(row, now), order:order });
+        });
+        rows.sort(function(a,b) { return b.time-a.time || a.order-b.order; });
+        rows = rows.slice(0,3);
+        if (!rows.length) {
+            if (section) section.remove();
+            return;
+        }
+        var label = /^en/i.test(document.documentElement.lang) ? "Recent" : "最近";
+        if (!section) {
+            section = document.createElement("section");
+            section.setAttribute("data-ka01-recent", "");
+            section.appendChild(document.createElement("strong"));
+            list.after(section);
+        }
+        if (section.firstChild.textContent !== label) section.firstChild.textContent = label;
+        if (list.nextElementSibling !== section) list.after(section);
+        var buttons = section.querySelectorAll("button");
+        for (var i=rows.length; i<buttons.length; ++i) buttons[i].remove();
+        rows.forEach(function (entry,index) {
+            var button = buttons[index];
+            if (!button) {
+                button = document.createElement("button");
+                button.type = "button";
+                button.appendChild(document.createElement("span"));
+                button.addEventListener("click", function () {
+                    var row = this.sourceRow;
+                    if (current === dialog && row && dialog.contains(row)) row.click();
+                });
+                section.appendChild(button);
+            }
+            button.sourceRow = entry.row;
+            var span = button.firstChild;
+            if (span.textContent !== entry.title) span.textContent = entry.title;
+            var project = text(entry.row.closest(".mgroup").querySelector(".mgh-name"));
+            button.setAttribute("aria-label", project + " · " + entry.title);
+            button.setAttribute("aria-current", String(entry.row.classList.contains("cur")));
+            button.classList.toggle("ka01-session-running", entry.row.classList.contains("ka01-session-running"));
+        });
+    }
+
+    var restoring = false, desiredSession = "", wasOffline = false;
+    function restoreDestination(dialog) {
+        var offline = document.querySelector("section.offline-page #offline-title");
+        var down = !!offline && visible(offline);
+        if (down !== wasOffline) {
+            wasOffline = down;
+            if (window.AndroidNavigation && window.AndroidNavigation.offline) {
+                window.AndroidNavigation.offline(down);
+            }
+        }
+        if (!restoring || down) return;
+        if (dialog) { restoring = false; return; }
+        if (!window.matchMedia("(max-width: 640px)").matches || topPopup()) return;
+        var main = document.querySelector(".topbar > button.tb-main[aria-label]");
+        if (!main || !visible(main) || OPEN_LABELS.indexOf(main.getAttribute("aria-label")) < 0) return;
+        restoring = false;
+        // Let the official page load a valid session. A missing/deleted one falls back to projects.
+        if (desiredSession && location.pathname.endsWith("/sessions/" + desiredSession)) {
+            if (!main.querySelector(".tt")) { restoring = true; return; }
+            return;
+        }
+        main.click();
+    }
+
     function enhance() {
         scheduled = false;
         enhanceConversationTopbar();
         var dialog = findDialog();
+        restoreDestination(dialog);
         if (!dialog) {
             if (current) {
                 if (visible(current) || !saved.returnToNavigator) {
@@ -694,6 +822,7 @@
             }
         }
         markRows(dialog);
+        recentSessions(dialog);
         notify(true);
         if (!dialog.hasAttribute("data-ka01-restored")) {
             dialog.setAttribute("data-ka01-restored", "true");
@@ -874,6 +1003,11 @@
     }
 
     window.__ka01ProjectNavigation = {
+        restore: function (session) {
+            desiredSession = session || "";
+            restoring = true;
+            schedule();
+        },
         back: function () {
             if (!mainRemote()) {
                 return false;
@@ -898,7 +1032,8 @@
         }
     };
 
-    var observer = new MutationObserver(function () {
+    var observer = new MutationObserver(function (changes) {
+        if (!current && !restoring && changes.every(function (c) { return c.type === "characterData"; })) return;
         var dialog = findDialog();
         if (dialog) {
             notify(true);
@@ -914,7 +1049,8 @@
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["class", "aria-expanded", "aria-selected", "data-state", "data-status"]
+        characterData: true,
+        attributeFilter: ["class", "hidden", "aria-expanded", "aria-selected", "data-state", "data-status", "data-updated-at"]
     });
     schedule();
 })()

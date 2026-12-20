@@ -118,15 +118,12 @@
                         android:textAppearance="@style/Text.KimiRC.Caption" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/app_lock_value"
+                <Switch
+                    android:id="@+id/app_lock_switch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="12dp"
-                    android:ellipsize="end"
-                    android:fontFamily="sans-serif-medium"
-                    android:maxLines="1"
-                    android:textSize="@dimen/text_body" />
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/settings_app_lock" />
             </LinearLayout>
 
             <LinearLayout

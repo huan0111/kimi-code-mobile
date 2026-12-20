@@ -41,6 +41,13 @@ public final class NavigationBridge {
     }
 
     @JavascriptInterface
+    public void offline(final boolean visible) {
+        host.runOnUiThread(new Runnable() {
+            @Override public void run() { host.onDeviceOffline(visible); }
+        });
+    }
+
+    @JavascriptInterface
     public String projectTitle() {
         return host.projectTitle();
     }

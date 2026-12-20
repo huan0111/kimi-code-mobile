@@ -106,6 +106,10 @@ public abstract class WebActivity extends ThemedActivity {
     private boolean navigationOpen;
     private boolean navigationActive;
     private boolean navigationBackInFlight;
+    private RemoteResume resume;
+    private boolean initialDestination;
+    private boolean deviceOffline;
+    private View switchDevice;
     private String accountName;
     private String deviceName;
     private String remoteUrl;
@@ -205,12 +209,21 @@ public abstract class WebActivity extends ThemedActivity {
         webTitle = findViewById(R.id.web_title);
         webSubtitle = findViewById(R.id.web_subtitle);
         offlineNotice = findViewById(R.id.offline_notice);
+        switchDevice = findViewById(R.id.offline_switch_device);
+        switchDevice.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showDeviceHome(); }
+        });
         offlineNotice.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (webView != null && mainDocumentFailed) {
+                if (webView != null && deviceOffline) {
+                    deviceOffline = false;
+                    initialDestination = true;
+                    webView.loadUrl(resume.url());
+                } else if (webView != null && mainDocumentFailed) {
                     retryAttempts = 0;
-                    retryFailedDocument();
+                    if (networkAvailable()) retryFailedDocument();
+                    else webView.reload();
                 }
             }
         });
@@ -246,7 +259,9 @@ public abstract class WebActivity extends ThemedActivity {
         }
         applyPendingCacheClear(slot);
         registerNetworkRecovery();
-        webView.loadUrl(remoteUrl);
+        resume = new RemoteResume(this, slot, accountId, remoteUrl);
+        initialDestination = pendingNotifyClick == null;
+        webView.loadUrl(initialDestination ? resume.url() : remoteUrl);
     }
 
     private void showOverflowMenu(final String accountName) {
@@ -334,6 +349,14 @@ public abstract class WebActivity extends ThemedActivity {
         navigationOpen = open;
         if (changed && webBar != null) {
             applyWebBarPolicy();
+            rememberPosition();
+        }
+    }
+
+    private void rememberPosition() {
+        if (resume != null && webView != null && navigationActive && !mainDocumentFailed
+                && !deviceOffline && !isFinishing() && !initialDestination && isRetainableRemotePage()) {
+            resume.save(currentMainUrl, webView.getUrl(), navigationOpen);
         }
     }
 
@@ -443,6 +466,11 @@ public abstract class WebActivity extends ThemedActivity {
         deviceName = intent.getStringExtra(EXTRA_NAME);
         navigationBackInFlight = false;
         pendingNotifyClick = intent.getStringExtra(EXTRA_NOTIFY_TAG);
+        if (pendingNotifyClick != null) initialDestination = false;
+        if (deviceOffline && webView != null) {
+            initialDestination = pendingNotifyClick == null;
+            webView.loadUrl(initialDestination ? resume.url() : remoteUrl);
+        }
         applyWebBarPolicy();
         flushPendingNotifyClick();
     }
@@ -472,6 +500,7 @@ public abstract class WebActivity extends ThemedActivity {
         activityResumed = false;
         recoveryHandler.removeCallbacks(failedDocumentRetry);
         if (webView != null) {
+            rememberPosition();
             webView.onPause();
         }
         CookieManager.getInstance().flush();
@@ -553,8 +582,7 @@ public abstract class WebActivity extends ThemedActivity {
     private void onMainDocumentError() {
         mainDocumentFailed = true;
         webView.setVisibility(View.INVISIBLE);
-        offlineNotice.setText(R.string.web_offline_retry);
-        offlineNotice.setVisibility(View.VISIBLE);
+        showRecovery(true);
         if (activityResumed && retryAttempts < 3) {
             recoveryHandler.removeCallbacks(failedDocumentRetry);
             recoveryHandler.postDelayed(failedDocumentRetry, 2000L * (retryAttempts + 1));
@@ -565,8 +593,21 @@ public abstract class WebActivity extends ThemedActivity {
         mainDocumentFailed = false;
         retryAttempts = 0;
         recoveryHandler.removeCallbacks(failedDocumentRetry);
-        offlineNotice.setVisibility(View.GONE);
+        if (!deviceOffline) showRecovery(false);
         webView.setVisibility(View.VISIBLE);
+    }
+
+    private void showRecovery(boolean show) {
+        offlineNotice.setText(R.string.web_offline_retry);
+        offlineNotice.setVisibility(show ? View.VISIBLE : View.GONE);
+        switchDevice.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    void onDeviceOffline(boolean offline) {
+        if (!isRetainableRemotePage() || isFinishing() || isDestroyed() || mainDocumentFailed) return;
+        deviceOffline = offline;
+        if (offline) resetNavigation();
+        showRecovery(offline);
     }
 
     private boolean isRetainableRemotePage() {
@@ -865,11 +906,18 @@ public abstract class WebActivity extends ThemedActivity {
     }
 
     private class ShellWebViewClient extends WebViewClient {
+        @Override
+        public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            super.doUpdateVisitedHistory(view, url, isReload);
+            if (view == webView && !navigationOpen) rememberPosition();
+        }
+
         // shim 要抢在页面脚本之前落地：加载开始时注入一次，加载完成后再补一次（注入可能早于新文档建立）。
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             super.onPageStarted(view, url, favicon);
             currentMainUrl = url;
+            deviceOffline = false;
             mainDocumentFailed = false;
             resetNavigation();
             injectPressFeedback(view);
@@ -886,6 +934,12 @@ public abstract class WebActivity extends ThemedActivity {
             injectPressFeedback(view);
             injectNotifyShim(view);
             injectNavigationShim(view);
+            if (initialDestination && !mainDocumentFailed && resume != null
+                    && url != null && url.startsWith(REMOTE_URL_PREFIX)) {
+                initialDestination = false;
+                view.evaluateJavascript("window.__ka01ProjectNavigation && window.__ka01ProjectNavigation.restore("
+                        + JSONObject.quote(resume.id()) + ")", null);
+            }
             captureNickname(view, view.getUrl());
             flushPendingNotifyClick();
         }

@@ -23,7 +23,8 @@ public class SettingsActivity extends ThemedActivity {
     };
 
     private TextView themeValue;
-    private TextView appLockValue;
+    private static final int REQ_UNLOCK_SETTING = 610;
+    private Switch appLockSwitch;
     private TextView appLockHint;
     private TextView versionValue;
     private TextView autoUpdateHint;
@@ -45,7 +46,13 @@ public class SettingsActivity extends ThemedActivity {
         themeValue = findViewById(R.id.theme_value);
         themeValue.setText(themeLabel(ThemeStore.mode(this)));
 
-        appLockValue = findViewById(R.id.app_lock_value);
+        appLockSwitch = findViewById(R.id.app_lock_switch);
+        appLockSwitch.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { changeAppLock(); }
+        });
+        findViewById(R.id.app_lock_row).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { appLockSwitch.performClick(); }
+        });
         appLockHint = findViewById(R.id.app_lock_hint);
 
         versionValue = findViewById(R.id.version_value);
@@ -158,6 +165,11 @@ public class SettingsActivity extends ThemedActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_UNLOCK_SETTING) {
+            if (resultCode == RESULT_OK) StartupStore.setLocked(this, false);
+            refreshAppLock();
+            return;
+        }
         if (updatePrompt.onActivityResult(requestCode, resultCode, data)) {
             return;
         }
@@ -206,15 +218,27 @@ public class SettingsActivity extends ThemedActivity {
     }
 
     private void refreshAppLock() {
-        KeyguardManager keyguard = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-        boolean secure = keyguard != null && keyguard.isDeviceSecure();
-        appLockValue.setText(secure
-                ? R.string.settings_app_lock_on
-                : R.string.settings_app_lock_off);
-        appLockHint.setText(secure
-                ? R.string.settings_app_lock_hint_on
-                : R.string.settings_app_lock_hint_off);
-        appLockValue.setTextColor(getColor(secure ? R.color.text_secondary : R.color.danger));
+        boolean enabled = StartupStore.locked(this);
+        appLockSwitch.setChecked(enabled);
+        appLockHint.setText(enabled && !StartupStore.secure(this)
+                ? R.string.settings_app_lock_unavailable : R.string.settings_app_lock_hint);
+    }
+
+    private void changeAppLock() {
+        boolean enabled = appLockSwitch.isChecked();
+        boolean secure = StartupStore.secure(this);
+        if (enabled && !secure) {
+            Toast.makeText(this, R.string.settings_app_lock_unavailable, Toast.LENGTH_LONG).show();
+        } else if (!enabled && secure) {
+            // Keep the switch on if confirmation is cancelled or unavailable.
+            KeyguardManager manager = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+            Intent auth = manager.createConfirmDeviceCredentialIntent(
+                    getString(R.string.settings_app_lock_disable), null);
+            if (auth != null) startActivityForResult(auth, REQ_UNLOCK_SETTING);
+        } else {
+            StartupStore.setLocked(this, enabled);
+        }
+        refreshAppLock();
     }
 
     // 版本号由 build.sh 在链接时写入，manifest 里同名的两个属性会被它覆盖，所以这里读到的就是实际打进包的值。
