@@ -4,9 +4,9 @@
 
 Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源。它通过 Kimi Code Desktop 的远程控制功能连接电脑。在手机上展开项目，就能看到哪些会话还在运行。点进原会话，查看进度、处理审批或继续发指令。任务仍在电脑上执行。
 
-**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.1/Kimi-Code-Mobile-1.1.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.1/Kimi-Code-Mobile-1.1.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.1)
+**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.2/Kimi-Code-Mobile-1.2.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.2/Kimi-Code-Mobile-1.2.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.2)
 
-非官方安卓版 · Android 9+ · **1.1 正式版**
+非官方安卓版 · Android 9+ · **[1.2 正式版](https://github.com/huan0111/kimi-code-mobile/releases/latest)**
 
 认准双手捧着手机的蓝色助手图标。已有用户可在「设置 → 检查更新」中直接升级，无需卸载。
 
@@ -16,7 +16,7 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 
 ![项目列表的浅色和深色示例，当前会话为设计手机界面，运行中的会话为测试新版应用](docs/images/projects.png)
 
-*项目列表示例 · 使用虚构数据展示项目页样式。*
+*界面示意，使用虚构数据。* [单独查看浅色图](assets/projects-light.png) · [单独查看深色图](assets/projects-dark.png)
 
 - **按项目找会话。** 展开「移动端开发」，就能在同一个项目下找到设计界面和测试应用的两段对话。
 - **看哪个任务还在跑。** 上图中，蓝字「设计手机界面」是当前会话。另一行的转圈表示「测试新版应用」还在执行。
@@ -24,7 +24,7 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 
 ## 熟悉的 Kimi Code 界面
 
-项目列表的选中样式参考了 Kimi Code 桌面端的搜索面板。当前会话只用蓝字标识，按下时短暂显示灰底，松手后灰底消失。设备列表和项目页都采用简洁的细灰边框，按下设备时也会显示灰色。设备、项目和会话页的标题统一为常规字重。
+项目列表参考了 Kimi Code 桌面端的搜索面板。「新建项目」与列表之间只保留一条分隔线。蓝字标识当前会话，按下项目名、会话或设置按钮时短暂显示灰色反馈。
 
 在手机上，你发出的灰色消息和 AI 的普通回复现在使用相同的字体、字号和行距。调整字号时，发出的消息、回复、项目名和会话名会一起缩放。文件夹图标和缩进帮助你区分项目和会话。
 
@@ -82,11 +82,13 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 也可以使用 Android SDK Build Tools 核对 APK。
 
 ```bash
-apksigner verify --print-certs Kimi-Code-Mobile-1.1.apk
-sha256sum Kimi-Code-Mobile-1.1.apk
+apksigner verify --print-certs Kimi-Code-Mobile-1.2.apk
+sha256sum Kimi-Code-Mobile-1.2.apk
 ```
 
 macOS 可使用 `shasum -a 256` 替代 `sha256sum`。
+
+发布前可在仓库根目录运行 `python3 tools/check-release.py --git dist/Kimi-Code-Mobile-1.2.apk`，离线核对构建版本、下载链接、安装包大小和首页提交说明。
 
 ## 自行构建
 
@@ -121,7 +123,7 @@ export RELEASE_KEY_PASS_FILE=/path/to/private-key-pass.txt
 
 ### 配置双源并构建
 
-构建脚本接受两个可选环境变量。留空时不启用在线更新。1.1 正式版使用以下配置。
+构建脚本接受两个可选环境变量。留空时不启用在线更新。1.2 正式版使用以下配置。
 
 ```bash
 export KA01_UPDATE_CNB_MANIFEST_URL="https://cnb.cool/huan0111/kimi-code-mobile/-/git/raw/main/latest.json"
@@ -139,7 +141,7 @@ bash build.sh
 - ZXing Core 3.5.3 采用 Apache-2.0 许可，仅用于二维码解码。Jar 固定 SHA-256 为 `8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82`，完整许可位于 `licenses/Apache-2.0.txt`。
 - 手机图标的源文件为 [artwork/phone.svg](artwork/phone.svg)。构建时直接使用仓库中的 PNG。如需重新生成图标，先用 Node.js 和 Playwright 运行 `node tools/render-phone-svg.cjs`，再安装 Pillow 并依次运行 `python3 tools/make-icons.py` 和 `python3 tools/make-notification-icon.py`。通知栏使用[专用的单色图标](artwork/notification.svg)，由安卓系统根据背景着色。
 
-详细归属见 `NOTICE`。构建脚本会将 MIT、NOTICE 和 Apache-2.0 文本放入 APK 的 `assets/licenses/`。示例图片使用虚构数据。
+图标和示例图见[素材说明](artwork/README.md)，详细归属见 `NOTICE`。构建脚本会将 MIT、NOTICE 和 Apache-2.0 文本放入 APK 的 `assets/licenses/`。示例图片使用虚构数据。
 
 ## Kimi Code Mobile for Android
 
