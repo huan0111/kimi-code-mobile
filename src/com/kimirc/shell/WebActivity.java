@@ -3,6 +3,7 @@ package com.kimirc.shell;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Context;
@@ -701,8 +702,11 @@ public abstract class WebActivity extends ThemedActivity {
             return;
         }
         Intent intent = new Intent(this, MainActivity.class);
+        // 调回已有设备页以保留远控连接，同时按返回方向播放转场。
         intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-        startActivity(intent);
+        ActivityOptions back = ActivityOptions.makeCustomAnimation(
+                this, R.anim.device_home_enter, R.anim.projects_exit);
+        startActivity(intent, back.toBundle());
     }
 
     private void fallbackWebBack() {
