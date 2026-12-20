@@ -2,22 +2,16 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/app_background"
+    android:background="@color/device_background"
     android:orientation="vertical">
 
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="56dp">
+    <FrameLayout style="@style/DevicePageHeader">
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:fontFamily="sans-serif-medium"
-            android:maxLines="1"
-            android:text="@string/settings_title"
-            android:textColor="@color/text_primary"
-            android:textSize="17sp" />
+            style="@style/DevicePageTitle"
+            android:layout_marginLeft="52dp"
+            android:layout_marginRight="52dp"
+            android:text="@string/settings_title" />
 
         <ImageButton
             android:id="@+id/settings_back"
@@ -52,7 +46,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/list_gap"
-                android:background="@drawable/bg_card"
+                android:background="@drawable/bg_device_row"
                 android:gravity="center_vertical"
                 android:minHeight="56dp"
                 android:orientation="horizontal"
@@ -93,7 +87,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/list_gap"
-                android:background="@drawable/bg_card"
+                android:background="@drawable/bg_device_row"
                 android:gravity="center_vertical"
                 android:minHeight="56dp"
                 android:orientation="horizontal"
@@ -140,7 +134,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/list_gap"
-                android:background="@drawable/bg_card"
+                android:background="@drawable/bg_device_row"
                 android:gravity="center_vertical"
                 android:minHeight="56dp"
                 android:orientation="horizontal"
@@ -180,7 +174,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/list_gap"
-                android:background="@drawable/bg_card"
+                android:background="@drawable/bg_device_row"
                 android:gravity="center_vertical"
                 android:minHeight="56dp"
                 android:orientation="horizontal"
@@ -229,7 +223,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/list_gap"
-                android:background="@drawable/bg_card"
+                android:background="@drawable/bg_device_row"
                 android:gravity="center_vertical"
                 android:minHeight="56dp"
                 android:orientation="horizontal"
@@ -272,7 +266,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/list_gap"
-                android:background="@drawable/bg_card"
+                android:background="@drawable/bg_device_row"
                 android:gravity="center_vertical"
                 android:minHeight="56dp"
                 android:orientation="horizontal"
@@ -317,7 +311,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/list_gap"
-                android:background="@drawable/bg_card"
+                android:background="@drawable/bg_device_row"
                 android:gravity="center_vertical"
                 android:minHeight="56dp"
                 android:orientation="horizontal"
@@ -360,7 +354,7 @@
                 android:id="@+id/about_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
+                android:background="@drawable/bg_device_row"
                 android:gravity="center_vertical"
                 android:minHeight="56dp"
                 android:orientation="horizontal"
