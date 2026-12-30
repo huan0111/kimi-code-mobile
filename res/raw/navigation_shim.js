@@ -10,9 +10,19 @@
     var PROJECT_LABELS = ["项目", "Projects", "按项目", "Group by project", "By project"];
     var SEARCH_LABELS = ["搜索会话或项目", "Search sessions or projects"];
     var NEW_SESSION_LABELS = ["新建会话", "New Session", "New session"];
-    var NEW_PROJECT_LABELS = ["新建项目", "New Project", "New project"];
+    var NEW_PROJECT_LABELS = ["新建项目", "添加项目", "New Project", "New project", "Add Project", "Add project"];
     var OPEN_LABELS = ["切换会话 / 项目", "Switch session / project"];
     var SETTINGS_LABELS = ["会话设置", "Session settings", "Session Settings"];
+    var MODERN_GROUP_LABELS = ["按项目", "Group by project", "By project"];
+    var MODERN_SESSION_TAB_LABELS = ["对话", "Sessions", "Chats"];
+    var MODERN_PROJECT_TAB_LABELS = ["项目", "Projects"];
+    var MODERN_DEVICE_TAB_LABELS = ["设备", "Devices"];
+    var MODERN_BACK_LABELS = ["返回", "Back"];
+    var modernShell = null;
+    var modernConversation = null;
+    var modernCover = null;
+    var modernAddReturnHome = false;
+    var modernAddCoverOpened = false;
 
     var style = document.createElement("style");
     style.id = "ka01-project-navigation-style";
@@ -349,6 +359,243 @@
     white-space: nowrap !important;
     font-weight: 400 !important;
   }
+  [data-ka01-modern-shell] > .ms-sidebar > .ms-list-head,
+  [data-ka01-modern-shell] > .ms-bottom-tabs,
+  [data-ka01-modern-shell] > .ms-rail,
+  [data-ka01-modern-shell] .msl-controls > .msl-seg {
+    display: none !important;
+  }
+  [data-ka01-modern-shell] > .ms-sidebar[data-ka01-modern-home] {
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+  [data-ka01-modern-home] > .ms-list-body,
+  [data-ka01-modern-home] > .ms-list-body > .ms-tab-pane,
+  [data-ka01-modern-home] .msl {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+  }
+  [data-ka01-modern-home] > .ms-list-body > .ms-tab-pane {
+    height: 100% !important;
+  }
+  [data-ka01-modern-home] .msl {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  [data-ka01-modern-home] .msl-controls,
+  [data-ka01-modern-home] .ms-new-chat-bar {
+    display: none !important;
+  }
+  [data-ka01-modern-home] .msl-scroll {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  [data-ka01-modern-home] .ka01-project-row .grp-name,
+  [data-ka01-modern-home] .ka01-session-row .s-title {
+    font-family: var(--markdown-font-family, var(--font-ui, sans-serif)) !important;
+    font-size: var(--markdown-body-font-size, 14px) !important;
+    font-weight: var(--markdown-font-weight-regular, 400) !important;
+    line-height: var(--markdown-body-line-height, 22px) !important;
+  }
+  [data-ka01-modern-home] .ka01-project-row .grp-name,
+  [data-ka01-modern-home] .ka01-session-row .s-title {
+    color: var(--color-text) !important;
+  }
+  [data-ka01-modern-home] .ka01-session-row.cur .s-title {
+    color: var(--color-accent) !important;
+  }
+  [data-ka01-modern-home] .ka01-session-row .s-time {
+    color: var(--color-text-faint) !important;
+  }
+  [data-ka01-modern-home] .s-item.ka01-session-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    padding-left: 20px !important;
+  }
+  [data-ka01-modern-home] .s-item.ka01-session-row.cur,
+  [data-ka01-modern-home] .s-item.ka01-session-row[data-ka01-session-pressed="true"],
+  [data-ka01-modern-home] [data-ka01-recent] > button[aria-current="true"],
+  [data-ka01-modern-home] [data-ka01-recent] > button:active {
+    background: var(--color-accent-soft, #e8f3ff) !important;
+    box-shadow: none !important;
+  }
+  [data-ka01-modern-home] .ka01-session-running::after {
+    display: none !important;
+  }
+  [data-ka01-modern-home] > [data-ka01-project-topbar] > .msl-search {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    min-width: 0 !important;
+    height: 44px !important;
+    margin: 0 !important;
+  }
+  [data-ka01-modern-home][data-ka01-search-open="true"] > [data-ka01-project-topbar] > [data-ka01-project-title],
+  [data-ka01-modern-home][data-ka01-search-open="true"] > [data-ka01-project-topbar] > [data-ka01-modern-search],
+  [data-ka01-modern-home][data-ka01-search-open="true"] > [data-ka01-project-topbar] > [data-ka01-project-menu],
+  [data-ka01-modern-home] [data-ka01-search-clear] {
+    display: none !important;
+  }
+  [data-ka01-modern-home][data-ka01-search-open="true"] > [data-ka01-project-topbar] > [data-ka01-search-clear] {
+    flex: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--color-text-muted) !important;
+  }
+  [data-ka01-modern-home][data-ka01-search-open="true"] [data-ka01-search-clear]:active {
+    background: var(--color-selected, rgba(0,0,0,.05)) !important;
+  }
+  [data-ka01-modern-home][data-ka01-pane]:not([data-ka01-pane="sessions"]) [data-ka01-modern-search] {
+    display: none !important;
+  }
+  [data-ka01-modern-home][data-ka01-pane]:not([data-ka01-pane="sessions"]) [data-ka01-project-menu] {
+    margin-left: auto !important;
+  }
+  [data-ka01-modern-home] [data-ka01-modern-search] {
+    margin-left: auto !important;
+  }
+  [data-ka01-modern-menu][hidden] {
+    display: none !important;
+  }
+  [data-ka01-modern-menu] {
+    position: absolute !important;
+    z-index: 40 !important;
+    top: 50px !important;
+    right: 8px !important;
+    display: grid !important;
+    width: 184px !important;
+    padding: 6px !important;
+    border: 1px solid var(--color-line) !important;
+    border-radius: 12px !important;
+    background: var(--color-surface) !important;
+    box-shadow: 0 12px 32px rgba(0,0,0,.14) !important;
+  }
+  [data-ka01-modern-menu] > button {
+    min-height: 44px !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--color-text) !important;
+    font: 400 14px/1.4 var(--font-ui, sans-serif) !important;
+    text-align: left !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  [data-ka01-modern-menu] > button:active {
+    background: var(--color-selected, rgba(0,0,0,.05)) !important;
+  }
+  [data-ka01-modern-menu] > button:focus-visible,
+  [data-ka01-modern-search]:focus-visible {
+    outline: none !important;
+    box-shadow: var(--p-focus-ring) !important;
+  }
+  [data-ka01-modern-home] > [data-ka01-project-topbar] {
+    position: relative !important;
+  }
+  [data-ka01-modern-home] > [data-ka01-project-topbar] > [data-ka01-project-title] {
+    position: absolute !important;
+    left: 50% !important;
+    max-width: calc(100% - 200px) !important;
+    transform: translateX(-50%) !important;
+  }
+  [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] > .m-nav-bar {
+    position: relative !important;
+  }
+  [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] .mch-left,
+  [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] .mch-right {
+    flex: none !important;
+  }
+  [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] .mch-right {
+    margin-left: auto !important;
+  }
+  [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] .mch-center {
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    width: max-content !important;
+    max-width: calc(100% - 200px) !important;
+    min-width: 0 !important;
+    transform: translate(-50%, -50%) !important;
+  }
+  [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] .mch-sub {
+    display: none !important;
+  }
+  [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] .mch-title {
+    overflow: hidden !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    line-height: 22px !important;
+    text-align: center !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .composer[data-ka01-new-draft="true"] > .composer-card {
+    grid-template-columns: 42px minmax(0, 1fr) auto auto !important;
+    grid-template-rows: auto minmax(64px, auto) auto auto !important;
+    padding: 6px !important;
+    border-radius: 20px !important;
+  }
+  .composer[data-ka01-new-draft="true"] > .composer-card::before {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 / -1 !important;
+    min-height: 0 !important;
+    border-radius: 20px !important;
+    background: var(--color-composer-bg, #f5f5f5) !important;
+    border: var(--p-hairline, .5px) solid var(--color-composer-line, rgba(0,0,0,.08)) !important;
+  }
+  .composer[data-ka01-new-draft="true"] > .composer-card > .cin-wrap {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    min-height: 64px !important;
+    padding: 8px 10px 4px !important;
+    align-items: flex-start !important;
+  }
+  .composer[data-ka01-new-draft="true"] > .composer-card .input-row {
+    align-items: flex-start !important;
+  }
+  .composer[data-ka01-new-draft="true"] > .composer-card .ph,
+  .composer[data-ka01-new-draft="true"] > .composer-card .ph .ProseMirror {
+    min-height: 48px !important;
+    overflow-wrap: anywhere !important;
+    white-space: pre-wrap !important;
+  }
+  .composer[data-ka01-new-draft="true"] > .composer-card .composer-attach {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    margin: 0 0 6px 6px !important;
+  }
+  .composer[data-ka01-new-draft="true"] > .composer-card .model-pill {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 32px !important;
+    margin: 0 4px 6px 0 !important;
+    justify-self: start !important;
+  }
+  .composer[data-ka01-new-draft="true"] > .composer-card .ctx-group {
+    grid-column: 3 !important;
+    grid-row: 3 !important;
+    margin: 0 0 6px !important;
+  }
+  .composer[data-ka01-new-draft="true"] > .composer-card .send,
+  .composer[data-ka01-new-draft="true"] > .composer-card .stop {
+    grid-column: 4 !important;
+    grid-row: 3 !important;
+    margin: 0 6px 6px 0 !important;
+  }
   .u-turn .u-bub.turn-anchor .u-text {
     font-family: var(--markdown-font-family, var(--font-ui, sans-serif)) !important;
     font-size: var(--markdown-body-font-size, 14px) !important;
@@ -395,11 +642,11 @@
     }
 
     function projectRows(dialog) {
-        return dialog.querySelectorAll('[data-workspace-id]:not([data-session-id]), [data-project-id]:not([data-session-id]), [data-testid*="workspace-row"], [data-testid*="project-row"], [class*="workspace-group"], [class*="project-group"], [class*="workspace-item"], [class*="project-item"], .mgroup');
+        return dialog.querySelectorAll('.grp, [data-workspace-id]:not([data-session-id]), [data-project-id]:not([data-session-id]), [data-testid*="workspace-row"], [data-testid*="project-row"], [class*="workspace-group"], [class*="project-group"], [class*="workspace-item"], [class*="project-item"], .mgroup');
     }
 
     function sessionRows(dialog) {
-        return dialog.querySelectorAll('[data-session-id], [data-testid*="session-row"], [class*="session-row"], [class*="session-item"], .srow');
+        return dialog.querySelectorAll('.s-item, [data-session-id], [data-testid*="session-row"], [class*="session-row"], [class*="session-item"], .srow');
     }
 
     function hasAction(dialog, labels) {
@@ -410,6 +657,342 @@
             }
         }
         return false;
+    }
+
+    function modernRoot() {
+        var root = document.querySelector('.ms-chrome');
+        if (!root) return null;
+        var sidebar = root.querySelector(':scope > .ms-sidebar');
+        if (!sidebar || !root.querySelector(':scope > .ms-bottom-tabs .mtb')
+            || !root.querySelector(':scope > .ms-chat-head .m-nav-bar')
+            || !sidebar.querySelector(':scope > .ms-list-head .ms-big-title')
+            || !sidebar.querySelector('.ms-avatar-btn')
+            || !sidebar.querySelector('.ms-head-circle')
+            || !sidebar.querySelector('.ms-new-chat-bar .ms-new-chat-btn')
+            || !sidebar.querySelector('.msl-search input[type="search"]')
+            || !sidebar.querySelector('.msl-controls .msl-seg [role="tablist"]')) {
+            return null;
+        }
+        return root;
+    }
+
+    function modernTab(root, labels) {
+        var buttons = root.querySelectorAll(':scope > .ms-bottom-tabs .mtb-btn');
+        for (var i = 0; i < buttons.length; i++) {
+            if (exact(buttons[i], labels)) return buttons[i];
+        }
+        return null;
+    }
+
+    function modernShowTab(root, labels) {
+        var button = modernTab(root, labels);
+        if (!button) return false;
+        button.click();
+        schedule();
+        return true;
+    }
+
+    function modernPane(sidebar) {
+        if (visible(sidebar.querySelector('.msl'))) return "sessions";
+        if (visible(sidebar.querySelector('.mpv'))) return "projects";
+        if (visible(sidebar.querySelector('.mdv'))) return "devices";
+        return "";
+    }
+
+    function modernEnglish(root) {
+        var official = text(root.querySelector('.ms-new-chat-btn'));
+        if (official === '新建会话') return false;
+        if (official === 'New Session' || official === 'New session') return true;
+        var tab = root.querySelector('.ms-bottom-tabs .mtb-btn');
+        if (tab && text(tab) === '对话') return false;
+        if (tab && (text(tab) === 'Sessions' || text(tab) === 'Chats')) return true;
+        return /^en/i.test(document.documentElement.lang);
+    }
+
+    var modernSearchScroll = 0;
+    function modernSearchInput(sidebar) {
+        return sidebar.querySelector('.msl-search input[type="search"]');
+    }
+
+    function clearModernSearchInput(sidebar) {
+        var input = modernSearchInput(sidebar);
+        if (!input) return;
+        if (input.value) {
+            input.value = '';
+            input.dispatchEvent(new Event('input', {bubbles:true}));
+            input.dispatchEvent(new Event('change', {bubbles:true}));
+        }
+    }
+
+    function setModernSearch(sidebar, open) {
+        if (!sidebar) return;
+        var bar = sidebar.querySelector('[data-ka01-project-topbar]');
+        var input = modernSearchInput(sidebar);
+        var label = input && input.closest('.msl-search');
+        var clear = sidebar.querySelector('[data-ka01-search-clear]');
+        var controls = sidebar.querySelector('.msl-controls');
+        if (!bar || !label || !controls) return;
+        if (open) {
+            modernSearchScroll = body(sidebar).scrollTop;
+            bar.insertBefore(label, bar.querySelector('[data-ka01-project-title]'));
+            if (clear) bar.appendChild(clear);
+            sidebar.setAttribute('data-ka01-search-open', 'true');
+        } else {
+            clearModernSearchInput(sidebar);
+            controls.insertBefore(label, controls.firstChild);
+            if (clear) controls.appendChild(clear);
+            sidebar.removeAttribute('data-ka01-search-open');
+        }
+        var button = sidebar.querySelector('[data-ka01-modern-search]');
+        if (button) button.setAttribute('aria-label', open ? '收起搜索' : '搜索会话');
+        if (open) {
+            requestAnimationFrame(function () {
+                var field = modernSearchInput(sidebar);
+                if (field && visible(field)) field.focus();
+            });
+        } else {
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    body(sidebar).scrollTop = modernSearchScroll;
+                    recentSessions(sidebar);
+                });
+            });
+        }
+    }
+
+    function ensureModernSearch(sidebar) {
+        var bar = sidebar.querySelector('[data-ka01-project-topbar]');
+        if (!bar) return;
+        if (!bar.querySelector('[data-ka01-modern-search]')) {
+            var search = document.createElement('button');
+            search.type = 'button';
+            search.setAttribute('data-ka01-modern-search', 'true');
+            search.setAttribute('aria-label', '搜索会话');
+            search.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.6 15.6 4.1 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+            search.addEventListener('click', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                setModernSearch(sidebar, !sidebar.hasAttribute('data-ka01-search-open'));
+            });
+            var menu = bar.querySelector('[data-ka01-project-menu]');
+            bar.insertBefore(search, menu || null);
+        }
+        if (!sidebar.querySelector('[data-ka01-search-clear]')) {
+            var clear = document.createElement('button');
+            clear.type = 'button';
+            clear.setAttribute('data-ka01-search-clear', 'true');
+            clear.setAttribute('aria-label', '清空搜索');
+            clear.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+            clear.addEventListener('click', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                clearModernSearchInput(sidebar);
+                var input = modernSearchInput(sidebar);
+                if (input) input.focus();
+            });
+            var controls = sidebar.querySelector('.msl-controls');
+            if (controls) controls.appendChild(clear);
+        }
+    }
+
+    function closeModernMenu(sidebar) {
+        if (!sidebar) return;
+        var menu = sidebar.querySelector('[data-ka01-modern-menu]');
+        if (menu) menu.hidden = true;
+        var button = sidebar.querySelector('[data-ka01-project-menu]');
+        if (button) button.setAttribute('aria-expanded', 'false');
+    }
+
+    function modernOfficialAction(root, sidebar, action) {
+        closeModernMenu(sidebar);
+        if (action === 'native') {
+            if (window.AndroidNavigation && window.AndroidNavigation.showMenu) window.AndroidNavigation.showMenu();
+            return;
+        }
+        if (action === 'new') {
+            var create = sidebar.querySelector('.ms-new-chat-btn');
+            if (create) create.click();
+            return;
+        }
+        if (action === 'settings') {
+            var settings = sidebar.querySelector('.ms-avatar-btn');
+            if (settings) settings.click();
+            return;
+        }
+        modernShowTab(root, action === 'devices' ? MODERN_DEVICE_TAB_LABELS : MODERN_PROJECT_TAB_LABELS);
+        if (action === 'add') {
+            modernAddReturnHome = true;
+            modernAddCoverOpened = false;
+            requestAnimationFrame(function () {
+                var add = sidebar.querySelector('.ms-head-circle');
+                if (add && NEW_PROJECT_LABELS.indexOf(add.getAttribute('aria-label') || '') >= 0) add.click();
+            });
+        }
+    }
+
+    function toggleModernMenu(root, sidebar) {
+        var menu = sidebar.querySelector('[data-ka01-modern-menu]');
+        var english = modernEnglish(sidebar);
+        var actions = [
+            {key:'new', label:english ? 'New session' : '新建会话'},
+            {key:'add', label:english ? 'New project' : '新建项目'},
+            {key:'projects', label:english ? 'Projects' : '项目管理'},
+            {key:'devices', label:english ? 'Remote devices' : '远控设备管理'},
+            {key:'settings', label:english ? 'Kimi Code settings' : 'Kimi Code 设置'},
+            {key:'native', label:english ? 'Refresh / sign-in state' : '刷新与登录状态'}
+        ];
+        if (!menu) {
+            menu = document.createElement('div');
+            menu.setAttribute('data-ka01-modern-menu', 'true');
+            menu.setAttribute('role', 'menu');
+            menu.hidden = true;
+            actions.forEach(function (action) {
+                var button = document.createElement('button');
+                button.type = 'button';
+                button.setAttribute('role', 'menuitem');
+                button.setAttribute('data-ka01-modern-action', action.key);
+                button.textContent = action.label;
+                button.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    modernOfficialAction(root, sidebar, action.key);
+                });
+                menu.appendChild(button);
+            });
+            sidebar.appendChild(menu);
+            document.addEventListener('click', function (event) {
+                var more = sidebar.querySelector('[data-ka01-project-menu]');
+                if (!menu.contains(event.target) && (!more || !more.contains(event.target))) closeModernMenu(sidebar);
+            }, true);
+        }
+        actions.forEach(function (action) {
+            var item = menu.querySelector('[data-ka01-modern-action="' + action.key + '"]');
+            if (item && item.textContent !== action.label) item.textContent = action.label;
+        });
+        menu.hidden = !menu.hidden;
+        var more = sidebar.querySelector('[data-ka01-project-menu]');
+        if (more) more.setAttribute('aria-expanded', String(!menu.hidden));
+    }
+
+    function ensureModernGroupIcons(sidebar) {
+        var buttons = sidebar.querySelectorAll('.grp-add');
+        for (var i = 0; i < buttons.length; i++) {
+            if (buttons[i].querySelector('svg[data-ka01-chat-new]')) continue;
+            buttons[i].innerHTML = '<svg data-ka01-chat-new="true" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5h14v11H9l-4 4V5Z M12 8v5m-2.5-2.5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        }
+    }
+
+    function modernHome(root, sidebar, pane) {
+        if (modernAddReturnHome && modernAddCoverOpened && pane === 'projects') {
+            modernAddReturnHome = false;
+            modernAddCoverOpened = false;
+            modernShowTab(root, MODERN_SESSION_TAB_LABELS);
+            return;
+        }
+        modernConversation = null;
+        modernCover = null;
+        enhanceModernComposer();
+        if (current && !current.hasAttribute('data-ka01-modern-home')) clearMarker();
+        current = sidebar;
+        sidebar.setAttribute('data-ka01-modern-home', 'true');
+        sidebar.setAttribute('data-ka01-project-nav', 'true');
+        sidebar.setAttribute('data-ka01-pane', pane);
+        ensureProjectTopbar(sidebar);
+        ensureModernSearch(sidebar);
+        if (pane === 'sessions') {
+            var groupTab = null;
+            var tabs = sidebar.querySelectorAll('.msl-seg [role="tab"]');
+            for (var i = 0; i < tabs.length; i++) {
+                if (exact(tabs[i], MODERN_GROUP_LABELS)) groupTab = tabs[i];
+            }
+            if (groupTab && groupTab.getAttribute('aria-selected') !== 'true'
+                && !sidebar.hasAttribute('data-ka01-modern-grouped')) {
+                sidebar.setAttribute('data-ka01-modern-grouped', 'true');
+                groupTab.click();
+            }
+            ensureModernGroupIcons(sidebar);
+            markRows(sidebar);
+            recentSessions(sidebar);
+        }
+        var title = sidebar.querySelector('[data-ka01-project-title]');
+        if (title) {
+            var label = pane === 'sessions' ? '项目'
+                : pane === 'projects' ? (modernEnglish(sidebar) ? 'Project management' : '项目管理')
+                : (modernEnglish(sidebar) ? 'Device management' : '设备管理');
+            if (pane === 'sessions') {
+                try {
+                    if (window.AndroidNavigation && window.AndroidNavigation.projectTitle) {
+                        label = window.AndroidNavigation.projectTitle() || label;
+                    }
+                } catch (e) {}
+            }
+            if (title.textContent !== label) title.textContent = label;
+        }
+        notify(true);
+        if (!sidebar.hasAttribute('data-ka01-restored')) {
+            sidebar.setAttribute('data-ka01-restored', 'true');
+            requestAnimationFrame(function () { requestAnimationFrame(restoreState); });
+        }
+    }
+
+    function enhanceModernComposer() {
+        var marked = document.querySelectorAll('.composer[data-ka01-new-draft]');
+        for (var i = 0; i < marked.length; i++) marked[i].removeAttribute('data-ka01-new-draft');
+        if (!modernConversation || !visible(modernConversation)
+            || location.pathname.indexOf('/sessions/') >= 0
+            || new URLSearchParams(location.search).get('mView') !== 'chat') return;
+        var composers = document.querySelectorAll('.composer');
+        for (var j = 0; j < composers.length; j++) {
+            if (visible(composers[j]) && composers[j].querySelector(':scope > .composer-card > .cin-wrap .ph')
+                && composers[j].querySelector(':scope > .composer-card > .toolbar .composer-attach')
+                && composers[j].querySelector(':scope > .composer-card > .toolbar .send')) {
+                composers[j].setAttribute('data-ka01-new-draft', 'true');
+            }
+        }
+    }
+
+    function enhanceModern() {
+        var root = modernRoot();
+        if (!root) {
+            modernShell = null;
+            modernConversation = null;
+            modernCover = null;
+            return false;
+        }
+        modernShell = root;
+        var sidebar = root.querySelector(':scope > .ms-sidebar');
+        var chat = root.querySelector(':scope > .ms-chat-head');
+        var cover = root.querySelector(':scope > .ms-cover');
+        var chatReady = visible(chat) && chat.querySelector('.mch-left .mch-back') && chat.querySelector('.mch-center .mch-title')
+            && chat.querySelector('.mch-right');
+        var coverReady = visible(cover) && cover.querySelector('.ms-cover-back') && cover.querySelector('.ms-cover-title');
+        var pane = visible(sidebar) ? modernPane(sidebar) : '';
+        if (!chatReady && !coverReady && !pane) return true;
+        root.setAttribute('data-ka01-modern-shell', 'true');
+        if (chatReady) {
+            modernConversation = chat;
+            modernCover = null;
+            chat.setAttribute('data-ka01-conversation-topbar', 'true');
+            enhanceModernComposer();
+            notify(false);
+            if (restoring) restoring = false;
+            return true;
+        }
+        modernConversation = null;
+        enhanceModernComposer();
+        if (coverReady) {
+            modernCover = cover;
+            if (modernAddReturnHome) modernAddCoverOpened = true;
+            cover.setAttribute('data-ka01-modern-cover', 'true');
+            notify(false);
+            return true;
+        }
+        modernCover = null;
+        modernHome(root, sidebar, pane);
+        if (restoring) {
+            if (!desiredSession || !location.pathname.endsWith('/sessions/' + desiredSession)) restoring = false;
+        }
+        return true;
     }
 
     function findDialog() {
@@ -440,10 +1023,13 @@
     }
 
     function body(dialog) {
-        return dialog.querySelector('.ui-dialog__body, .sheet-body') || dialog;
+        return dialog.querySelector('.msl-scroll, .ui-dialog__body, .sheet-body') || dialog;
     }
 
     function rowKey(row, index) {
+        if (row.classList.contains('grp')) {
+            return 'grp:' + text(row.querySelector('.grp-name'));
+        }
         if (row.classList.contains("mgroup")) {
             return "mgroup:" + text(row.querySelector(".mgh-name")) + "|" + text(row.querySelector(".mgh-path"));
         }
@@ -464,6 +1050,11 @@
         saved.scrollTop = body(current).scrollTop;
         var rows = projectRows(current);
         for (var i = 0; i < rows.length; i++) {
+            if (rows[i].classList.contains('grp')) {
+                var modernContent = rows[i].querySelector('.grp-body');
+                saved.expanded[rowKey(rows[i], i)] = !!modernContent && modernContent.style.display !== 'none';
+                continue;
+            }
             if (rows[i].classList.contains("mgroup")) {
                 var officialContent = rows[i].querySelector(".mgh + div");
                 saved.expanded[rowKey(rows[i], i)] = !!officialContent && officialContent.style.display !== "none";
@@ -486,6 +1077,13 @@
         for (var i = 0; i < rows.length; i++) {
             var wanted = saved.expanded[rowKey(rows[i], i)];
             if (typeof wanted !== "boolean") {
+                continue;
+            }
+            if (rows[i].classList.contains('grp')) {
+                var modernContent = rows[i].querySelector('.grp-body');
+                var modernExpanded = !!modernContent && modernContent.style.display !== 'none';
+                var modernControl = rows[i].querySelector('.grp-hd');
+                if (modernExpanded !== wanted && modernControl) modernControl.click();
                 continue;
             }
             if (rows[i].classList.contains("mgroup")) {
@@ -529,7 +1127,7 @@
         for (var j = 0; j < sessions.length; j++) {
             var row = sessions[j];
             if (!row.classList.contains("ka01-session-row")) row.classList.add("ka01-session-row");
-            var running = row.querySelector('.kw-dot--running, [data-status="running"], [data-state="running"], [data-session-status="running"], .t.run');
+            var running = row.querySelector('.tag-run, .kw-dot--running, [data-status="running"], [data-state="running"], [data-session-status="running"], .t.run');
             row.classList.toggle("ka01-session-running", !!running);
         }
     }
@@ -564,10 +1162,17 @@
         var menu = document.createElement("button");
         menu.type = "button";
         menu.setAttribute("aria-label", "更多");
+        menu.setAttribute("data-ka01-project-menu", "true");
+        menu.setAttribute("aria-expanded", "false");
         menu.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.2 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z M12 12 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z M12 18.8 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z" fill="currentColor"/></svg>';
         menu.addEventListener("click", function (event) {
             event.preventDefault();
             event.stopPropagation();
+            if (dialog.hasAttribute('data-ka01-modern-home')) {
+                var root = dialog.closest('.ms-chrome');
+                if (root) toggleModernMenu(root, dialog);
+                return;
+            }
             if (window.AndroidNavigation && window.AndroidNavigation.showMenu) {
                 window.AndroidNavigation.showMenu();
             }
@@ -685,7 +1290,7 @@
             var stamp = /^\d+$/.test(raw) ? Number(raw) : Date.parse(raw);
             if (isFinite(stamp)) return stamp < 1e11 ? stamp * 1000 : stamp;
         }
-        var label = (text(row.querySelector(".time")) || "").toLowerCase();
+        var label = (text(row.querySelector(".time, .s-time")) || "").toLowerCase();
         if (/^(now|just now|刚刚|刚才|今天)$/.test(label)) return now;
         var m = /^(\d+)\s*(s|m|h|d|w|mo|y|秒|分钟|小时|天|周)(?: ago|前)?$/.exec(label);
         if (m) return now - Number(m[1]) * 1000 * ({
@@ -706,15 +1311,20 @@
     }
 
     function recentSessions(dialog) {
-        var list = dialog.querySelector(".mlist");
+        var modern = dialog.hasAttribute('data-ka01-modern-home');
+        var list = dialog.querySelector(modern ? '.msl-scroll' : '.mlist');
         var section = dialog.querySelector("[data-ka01-recent]");
         if (!list) {
             if (section) section.remove();
             return;
         }
+        if (modern && modernSearchInput(dialog).value) {
+            if (section) section.remove();
+            return;
+        }
         var now = Date.now(), rows = [], seen = new Set();
-        list.querySelectorAll(".mgroup .srow").forEach(function (row, order) {
-            var title = text(row.querySelector(".t"));
+        list.querySelectorAll(modern ? '.grp .s-item' : '.mgroup .srow').forEach(function (row, order) {
+            var title = text(row.querySelector(modern ? '.s-title' : '.t'));
             var id = row.getAttribute("data-session-id");
             if (!title || (id && seen.has(id))) return;
             if (id) seen.add(id);
@@ -726,15 +1336,18 @@
             if (section) section.remove();
             return;
         }
-        var label = /^en/i.test(document.documentElement.lang) ? "Recent" : "最近";
+        var label = modern ? (modernEnglish(dialog) ? 'Recent' : '最近')
+            : (/^en/i.test(document.documentElement.lang) ? "Recent" : "最近");
         if (!section) {
             section = document.createElement("section");
             section.setAttribute("data-ka01-recent", "");
             section.appendChild(document.createElement("strong"));
-            list.after(section);
+            if (modern) list.appendChild(section); else list.after(section);
         }
         if (section.firstChild.textContent !== label) section.firstChild.textContent = label;
-        if (list.nextElementSibling !== section) list.after(section);
+        if (modern) {
+            if (list.lastElementChild !== section) list.appendChild(section);
+        } else if (list.nextElementSibling !== section) list.after(section);
         var buttons = section.querySelectorAll("button");
         for (var i=rows.length; i<buttons.length; ++i) buttons[i].remove();
         rows.forEach(function (entry,index) {
@@ -749,10 +1362,11 @@
                 });
                 section.appendChild(button);
             }
-            button.sourceRow = entry.row;
+            button.sourceRow = modern ? entry.row.querySelector('.s-row-btn') : entry.row;
             var span = button.firstChild;
             if (span.textContent !== entry.title) span.textContent = entry.title;
-            var project = text(entry.row.closest(".mgroup").querySelector(".mgh-name"));
+            var group = modern ? entry.row.closest('.grp') : entry.row.closest('.mgroup');
+            var project = group ? text(group.querySelector(modern ? '.grp-name' : '.mgh-name')) : '';
             button.setAttribute("aria-label", project + " · " + entry.title);
             button.setAttribute("aria-current", String(entry.row.classList.contains("cur")));
             button.classList.toggle("ka01-session-running", entry.row.classList.contains("ka01-session-running"));
@@ -785,6 +1399,7 @@
 
     function enhance() {
         scheduled = false;
+        if (enhanceModern()) return;
         enhanceConversationTopbar();
         var dialog = findDialog();
         restoreDestination(dialog);
@@ -955,8 +1570,21 @@
         setTimeout(saveState, 0);
     }, true);
 
+    function officialSettingsBack() {
+        var home = document.querySelector('.pref-home');
+        if (!home || !visible(home)) return null;
+        var buttons = home.querySelectorAll('.pref-topbar button[aria-label]');
+        for (var i = 0; i < buttons.length; i++) {
+            if (visible(buttons[i]) && MODERN_BACK_LABELS.indexOf(buttons[i].getAttribute('aria-label') || '') >= 0) {
+                return buttons[i];
+            }
+        }
+        return null;
+    }
+
     function mainRemote() {
-        return current || document.querySelector('[data-ka01-conversation-topbar]');
+        return current || modernConversation || modernCover || officialSettingsBack()
+            || document.querySelector('[data-ka01-conversation-topbar]');
     }
 
     function hasEditableContent(dialog) {
@@ -980,6 +1608,10 @@
     function closePopup(dialog) {
         if (hasEditableContent(dialog)) {
             return false;
+        }
+        if (modernRoot()) {
+            document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+            return true;
         }
         var controls = dialog.querySelectorAll('.ui-dialog__close, .sheet-grab, .sheet-back, button[aria-label="关闭"], button[aria-label="Close"]');
         for (var i = 0; i < controls.length; i++) {
@@ -1017,6 +1649,48 @@
                 closePopup(popup);
                 return true;
             }
+            if (modernConversation && visible(modernConversation)) {
+                var chatBack = modernConversation.querySelector('.mch-back');
+                if (chatBack) {
+                    chatBack.click();
+                    saved.returnToNavigator = false;
+                    schedule();
+                    return true;
+                }
+            }
+            if (modernCover && visible(modernCover)) {
+                var coverBack = modernCover.querySelector('.ms-cover-back');
+                if (coverBack) {
+                    var returnHome = modernAddReturnHome && modernAddCoverOpened;
+                    modernAddReturnHome = false;
+                    modernAddCoverOpened = false;
+                    coverBack.click();
+                    if (returnHome && modernShell) modernShowTab(modernShell, MODERN_SESSION_TAB_LABELS);
+                    schedule();
+                    return true;
+                }
+            }
+            var settingsBack = officialSettingsBack();
+            if (settingsBack) {
+                settingsBack.click();
+                schedule();
+                return true;
+            }
+            if (current && current.hasAttribute('data-ka01-modern-home') && visible(current)) {
+                var menu = current.querySelector('[data-ka01-modern-menu]');
+                if (menu && !menu.hidden) {
+                    closeModernMenu(current);
+                    return true;
+                }
+                if (modernPane(current) !== 'sessions') {
+                    return modernShowTab(current.closest('.ms-chrome'), MODERN_SESSION_TAB_LABELS);
+                }
+                if (current.hasAttribute('data-ka01-search-open')) {
+                    setModernSearch(current, false);
+                    return true;
+                }
+                return "home";
+            }
             if (current && visible(current)) {
                 return "home";
             }
@@ -1034,7 +1708,16 @@
 
     var observer = new MutationObserver(function (changes) {
         if (!current && !restoring && changes.every(function (c) { return c.type === "characterData"; })) return;
+        var relevant = changes.some(function (c) {
+            return c.attributeName !== 'style' || (c.target.closest
+                && c.target.closest('.ms-chrome, .sheet-root, .ui-dialog__overlay, .topbar'));
+        });
+        if (!relevant) return;
         var dialog = findDialog();
+        if (modernRoot()) {
+            schedule();
+            return;
+        }
         if (dialog) {
             notify(true);
         } else if (current && !visible(current)) {
@@ -1050,7 +1733,7 @@
         subtree: true,
         attributes: true,
         characterData: true,
-        attributeFilter: ["class", "hidden", "aria-expanded", "aria-selected", "data-state", "data-status", "data-updated-at"]
+        attributeFilter: ["class", "hidden", "style", "aria-expanded", "aria-selected", "data-state", "data-status", "data-updated-at"]
     });
     schedule();
 })()
