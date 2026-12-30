@@ -401,8 +401,9 @@
     align-items: center !important;
     gap: 7px !important;
     box-sizing: border-box !important;
-    min-height: 34px !important;
-    padding: 4px 20px 2px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    padding: 4px 20px !important;
     background: transparent !important;
     color: var(--color-text-muted) !important;
     font: 400 14px/22px var(--font-ui, sans-serif) !important;
@@ -430,6 +431,7 @@
   [data-ka01-device-status][data-online="false"] [data-ka01-device-online] {
     display: none !important;
   }
+  [data-ka01-device-name],
   [data-ka01-modern-home] .ka01-project-row .grp-name,
   [data-ka01-modern-home] .ka01-session-row .s-title {
     font-family: var(--markdown-font-family, var(--font-ui, sans-serif)) !important;
@@ -437,6 +439,7 @@
     font-weight: var(--markdown-font-weight-regular, 400) !important;
     line-height: var(--markdown-body-line-height, 22px) !important;
   }
+  [data-ka01-device-name],
   [data-ka01-modern-home] .ka01-project-row .grp-name,
   [data-ka01-modern-home] .ka01-session-row .s-title {
     color: var(--color-text) !important;
@@ -486,6 +489,7 @@
     font-weight: 400 !important;
     line-height: 22px !important;
   }
+  [data-ka01-device-name],
   [data-ka01-modern-home] .ka01-project-row .grp-name,
   [data-ka01-modern-home] .ka01-session-row .s-title {
     line-height: 22px !important;
@@ -575,9 +579,17 @@
   }
   [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] > .m-nav-bar {
     position: relative !important;
+    box-sizing: border-box !important;
+    align-items: center !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
   }
   [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] .mch-left,
   [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] .mch-right {
+    align-items: center !important;
+    height: 44px !important;
     flex: none !important;
   }
   [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] .mch-right {
@@ -603,6 +615,77 @@
     text-align: center !important;
     text-overflow: ellipsis !important;
     white-space: nowrap !important;
+  }
+  [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] .mch-more-btn {
+    flex: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    color: var(--color-text) !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  [data-ka01-modern-shell] > .ms-chat-head[data-ka01-conversation-topbar] .mch-more-btn > svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  [data-ka01-chat-menu] {
+    background: transparent !important;
+    transition: none !important;
+    animation: none !important;
+  }
+  [data-ka01-chat-menu] > .sheet-scrim {
+    background: transparent !important;
+  }
+  [data-ka01-chat-menu] > .sheet-panel {
+    position: absolute !important;
+    inset: 50px 8px auto auto !important;
+    box-sizing: border-box !important;
+    width: 184px !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 60px) !important;
+    padding: 6px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    border: 1px solid var(--color-line) !important;
+    border-radius: 12px !important;
+    background: var(--color-surface) !important;
+    box-shadow: 0 12px 32px rgba(0,0,0,.14) !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+  [data-ka01-chat-menu] .sheet-grab,
+  [data-ka01-chat-menu] .sheet-head {
+    display: none !important;
+  }
+  [data-ka01-chat-menu] .sheet-body,
+  [data-ka01-chat-menu] .mch-menu-list {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  [data-ka01-chat-menu] .mch-menu-list {
+    display: grid !important;
+  }
+  [data-ka01-chat-menu] .m-sheet-row {
+    min-height: 44px !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--color-text) !important;
+    font: 400 14px/1.4 var(--font-ui, sans-serif) !important;
+    text-align: left !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  [data-ka01-chat-menu] .m-sheet-row:active {
+    background: var(--color-selected, rgba(0,0,0,.05)) !important;
+  }
+  [data-ka01-chat-menu] .m-sheet-row.is-danger {
+    color: var(--color-danger, #d84a4a) !important;
   }
   .composer[data-ka01-modern-composer="true"] > .composer-card {
     grid-template-columns: 42px minmax(0, 1fr) auto auto !important;
@@ -796,12 +879,14 @@
         var controls = sidebar.querySelector('.msl-controls');
         if (!bar || !label || !controls) return;
         if (open) {
+            saveState();
             modernSearchScroll = body(sidebar).scrollTop;
             bar.insertBefore(label, bar.querySelector('[data-ka01-project-title]'));
             if (clear) bar.appendChild(clear);
             sidebar.setAttribute('data-ka01-search-open', 'true');
         } else {
             clearModernSearchInput(sidebar);
+            if (input) input.blur();
             controls.insertBefore(label, controls.firstChild);
             if (clear) controls.appendChild(clear);
             sidebar.removeAttribute('data-ka01-search-open');
@@ -816,6 +901,7 @@
         } else {
             requestAnimationFrame(function () {
                 requestAnimationFrame(function () {
+                    restoreState();
                     body(sidebar).scrollTop = modernSearchScroll;
                     recentSessions(sidebar);
                 });
@@ -844,14 +930,12 @@
             var clear = document.createElement('button');
             clear.type = 'button';
             clear.setAttribute('data-ka01-search-clear', 'true');
-            clear.setAttribute('aria-label', '清空搜索');
+            clear.setAttribute('aria-label', '清空并收起搜索');
             clear.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
             clear.addEventListener('click', function (event) {
                 event.preventDefault();
                 event.stopPropagation();
-                clearModernSearchInput(sidebar);
-                var input = modernSearchInput(sidebar);
-                if (input) input.focus();
+                setModernSearch(sidebar, false);
             });
             var controls = sidebar.querySelector('.msl-controls');
             if (controls) controls.appendChild(clear);
@@ -1020,6 +1104,23 @@
         }
     }
 
+    function enhanceModernChatMenu() {
+        var roots = document.querySelectorAll('.sheet-root');
+        for (var i = 0; i < roots.length; i++) {
+            if (modernConversation && visible(modernConversation) && roots[i].querySelector('.mch-menu-list')) {
+                roots[i].setAttribute('data-ka01-chat-menu', 'true');
+            } else {
+                roots[i].removeAttribute('data-ka01-chat-menu');
+            }
+        }
+    }
+
+    function ensureModernChatIcon(chat) {
+        var more = chat.querySelector('.mch-more-btn');
+        if (!more || more.querySelector('svg[data-ka01-chat-more]')) return;
+        more.innerHTML = '<svg data-ka01-chat-more="true" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.2 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z M12 12 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z M12 18.8 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z" fill="currentColor"/></svg>';
+    }
+
     function enhanceModernComposer() {
         var marked = document.querySelectorAll('.composer[data-ka01-new-draft], .composer[data-ka01-modern-composer]');
         for (var i = 0; i < marked.length; i++) {
@@ -1058,9 +1159,11 @@
         var pane = visible(sidebar) ? modernPane(sidebar) : '';
         if (!chatReady && !coverReady && !pane) return true;
         root.setAttribute('data-ka01-modern-shell', 'true');
+        enhanceModernChatMenu();
         if (chatReady) {
             modernConversation = chat;
             modernCover = null;
+            ensureModernChatIcon(chat);
             chat.setAttribute('data-ka01-conversation-topbar', 'true');
             enhanceModernComposer();
             notify(false);

@@ -4,17 +4,17 @@
 
 Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源。它通过 Kimi Code Desktop 的远程控制功能连接电脑。在手机上展开项目，就能看到哪些会话还在运行。点进原会话，查看进度、处理审批或继续发指令。任务仍在电脑上执行。
 
-**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.5/Kimi-Code-Mobile-1.5.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.5/Kimi-Code-Mobile-1.5.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.5)
+**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.6/Kimi-Code-Mobile-1.6.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.6/Kimi-Code-Mobile-1.6.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.6)
 
-非官方安卓版 · Android 9+ · **[1.5 正式版](https://github.com/huan0111/kimi-code-mobile/releases/latest)**
+非官方安卓版 · Android 9+ · **[1.6 正式版](https://github.com/huan0111/kimi-code-mobile/releases/latest)**
 
-**1.5 已适配 Kimi Code 官方新版远程控制界面。** 发布时已在最新稳定版 [Kimi Code Desktop 1.8.1](https://github.com/MoonshotAI/kimi-code/releases/tag/kimi-code-desktop%401.8.1) 的移动界面组件上验证。
+**1.6 已适配 Kimi Code 官方新版远程控制界面。** 已在 [Kimi Code Desktop 1.8.1](https://github.com/MoonshotAI/kimi-code/releases/tag/kimi-code-desktop%401.8.1) 的移动界面组件上验证。
 
 认准双手捧着手机的蓝色助手图标。已有用户可在「设置 → 检查更新」中直接升级，无需卸载。
 
 ## 在全屏项目页切换会话
 
-项目页参考了 Codex 手机版的导航。顶部显示当前连接的电脑名称，在线时亮起绿点。点右上角的放大镜可以搜索会话。在会话里按一次返回键回到项目，再返回就能换电脑。
+项目页参考了 Codex 手机版的导航。顶部显示当前连接的电脑名称，在线时亮起绿点。点右上角的放大镜搜索会话，点叉号退出搜索，回到刚才的列表位置。项目页和会话页的更多菜单都从右上角的竖三点打开。在会话里按一次返回键回到项目，再返回就能换电脑。
 
 ![项目列表的浅色和深色示例，检查更新是当前会话，设计手机界面正在运行](docs/images/projects.png)
 
@@ -85,13 +85,13 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 也可以使用 Android SDK Build Tools 核对 APK。
 
 ```bash
-apksigner verify --print-certs Kimi-Code-Mobile-1.5.apk
-sha256sum Kimi-Code-Mobile-1.5.apk
+apksigner verify --print-certs Kimi-Code-Mobile-1.6.apk
+sha256sum Kimi-Code-Mobile-1.6.apk
 ```
 
 macOS 可使用 `shasum -a 256` 替代 `sha256sum`。
 
-发布前可在仓库根目录运行 `python3 tools/check-release.py --git dist/Kimi-Code-Mobile-1.5.apk`，离线核对构建版本、下载链接、安装包大小和首页提交说明。
+发布前可在仓库根目录运行 `python3 tools/check-release.py --git dist/Kimi-Code-Mobile-1.6.apk`，离线核对构建版本、下载链接、安装包大小和首页提交说明。
 
 ## 自行构建
 
@@ -126,7 +126,7 @@ export RELEASE_KEY_PASS_FILE=/path/to/private-key-pass.txt
 
 ### 配置双源并构建
 
-构建脚本接受两个可选环境变量。留空时不启用在线更新。1.5 正式版使用以下配置。
+构建脚本接受两个可选环境变量。留空时不启用在线更新。1.6 正式版使用以下配置。
 
 ```bash
 export KA01_UPDATE_CNB_MANIFEST_URL="https://cnb.cool/huan0111/kimi-code-mobile/-/git/raw/main/latest.json"

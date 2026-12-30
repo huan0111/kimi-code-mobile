@@ -73,11 +73,11 @@ h1 > span { color: var(--blue); white-space: nowrap; }
 #preview-dark:checked ~ .preview-toolbar .theme-switch { background: #e9edf2; }
 #preview-light:focus-visible ~ .preview-toolbar label[for="preview-light"],
 #preview-dark:focus-visible ~ .preview-toolbar label[for="preview-dark"] { outline: 3px solid rgba(23, 131, 255, .3); outline-offset: 2px; }
-.phone-stage { position: relative; width: min(100%, 352px); aspect-ratio: 376 / 540; margin-inline: auto; }
+.phone-stage { position: relative; width: min(100%, 352px); aspect-ratio: 376 / 650; margin-inline: auto; }
 .phone { position: absolute; inset: 0; padding: 6px; overflow: hidden; border: 1px solid #30343a; border-radius: 42px; background: #17191d; box-shadow: 0 32px 60px rgba(37, 64, 93, .18), 0 8px 20px rgba(26, 35, 46, .1), inset 0 0 0 1px rgba(255, 255, 255, .1); transition: opacity .24s ease, transform .24s ease; }
 .phone::before { content: ""; position: absolute; z-index: 3; top: 11px; left: 50%; width: 48px; height: 4px; border-radius: 10px; background: rgba(18, 20, 24, .14); transform: translateX(-50%); pointer-events: none; }
 .phone-screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 35px; background: #fff; }
-.phone-screen img { position: absolute; max-width: none; width: 212.76596%; height: 105.92593%; top: -2.96296%; left: -4.25532%; }
+.phone-screen img { position: absolute; max-width: none; width: 212.76596%; height: 104.92308%; top: -2.46154%; left: -4.25532%; }
 .phone-light { opacity: 0; transform: translateX(-9px); }
 .phone-dark { opacity: 0; transform: translateX(9px); }
 .phone-dark .phone-screen { background: #121212; }
