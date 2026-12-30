@@ -4,15 +4,17 @@
 
 Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源。它通过 Kimi Code Desktop 的远程控制功能连接电脑。在手机上展开项目，就能看到哪些会话还在运行。点进原会话，查看进度、处理审批或继续发指令。任务仍在电脑上执行。
 
-**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.4/Kimi-Code-Mobile-1.4.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.4/Kimi-Code-Mobile-1.4.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.4)
+**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.5/Kimi-Code-Mobile-1.5.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.5/Kimi-Code-Mobile-1.5.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.5)
 
-非官方安卓版 · Android 9+ · **[1.4 正式版](https://github.com/huan0111/kimi-code-mobile/releases/latest)**
+非官方安卓版 · Android 9+ · **[1.5 正式版](https://github.com/huan0111/kimi-code-mobile/releases/latest)**
+
+**1.5 已适配 Kimi Code 官方新版远程控制界面。** 发布时已在最新稳定版 [Kimi Code Desktop 1.8.1](https://github.com/MoonshotAI/kimi-code/releases/tag/kimi-code-desktop%401.8.1) 的移动界面组件上验证。
 
 认准双手捧着手机的蓝色助手图标。已有用户可在「设置 → 检查更新」中直接升级，无需卸载。
 
 ## 在全屏项目页切换会话
 
-项目页参考了 Codex 手机版的导航。连接电脑后就能按项目找会话，点右上角的放大镜可以搜索。在会话里按一次返回键回到项目，再返回就能换电脑。
+项目页参考了 Codex 手机版的导航。顶部显示当前连接的电脑名称，在线时亮起绿点。点右上角的放大镜可以搜索会话。在会话里按一次返回键回到项目，再返回就能换电脑。
 
 ![项目列表的浅色和深色示例，检查更新是当前会话，设计手机界面正在运行](docs/images/projects.png)
 
@@ -20,12 +22,14 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 
 - **看任务状态。** 蓝字标出当前会话「检查更新」。转圈表示「设计手机界面」仍在运行，蓝点表示未读，「待审批」提示你需要处理权限请求。
 - **接着上次的对话。** 列表底部的「最近」最多显示三条已加载的会话。返回列表时，应用会尽量保留展开状态和滚动位置。
-- **在项目里开新会话。** 点项目名右侧的气泡加号。新会话可以写多行草稿，工具、模型选择和发送按钮集中在输入框底部。
+- **在项目里开新会话。** 点项目名右侧的气泡加号。新会话和已有会话都能在多行输入框里写草稿，工具、模型选择和发送按钮都在框内。
 - **添加电脑上的文件夹。** 在右上角「⋮」里选「新建项目」，选择电脑目录或新建文件夹，再确认添加。只信任你了解来源的项目。
 
 ## 在手机上继续工作
 
-你可以在原会话里查看执行进度、处理审批、补充要求。新版适配 Kimi Code Desktop 1.8 系列的远控界面，旧版远控页的入口和布局可能不同。若项目列表空白或加载失败，请先更新手机的 Android System WebView 和 Chrome，再重新连接。
+项目名、会话名和「最近」列表的字体与行距已统一。折叠项目后能在一屏看到更多内容，切换会话时文字保持对齐。
+
+电脑端未提供设备名时，项目页会隐藏设备信息。旧版远控页的入口和布局可能不同。若项目列表空白或加载失败，请先更新手机的 Android System WebView 和 Chrome，再重新连接。
 
 ## 切换应用、网络和设备
 
@@ -81,13 +85,13 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 也可以使用 Android SDK Build Tools 核对 APK。
 
 ```bash
-apksigner verify --print-certs Kimi-Code-Mobile-1.4.apk
-sha256sum Kimi-Code-Mobile-1.4.apk
+apksigner verify --print-certs Kimi-Code-Mobile-1.5.apk
+sha256sum Kimi-Code-Mobile-1.5.apk
 ```
 
 macOS 可使用 `shasum -a 256` 替代 `sha256sum`。
 
-发布前可在仓库根目录运行 `python3 tools/check-release.py --git dist/Kimi-Code-Mobile-1.4.apk`，离线核对构建版本、下载链接、安装包大小和首页提交说明。
+发布前可在仓库根目录运行 `python3 tools/check-release.py --git dist/Kimi-Code-Mobile-1.5.apk`，离线核对构建版本、下载链接、安装包大小和首页提交说明。
 
 ## 自行构建
 
@@ -122,7 +126,7 @@ export RELEASE_KEY_PASS_FILE=/path/to/private-key-pass.txt
 
 ### 配置双源并构建
 
-构建脚本接受两个可选环境变量。留空时不启用在线更新。1.4 正式版使用以下配置。
+构建脚本接受两个可选环境变量。留空时不启用在线更新。1.5 正式版使用以下配置。
 
 ```bash
 export KA01_UPDATE_CNB_MANIFEST_URL="https://cnb.cool/huan0111/kimi-code-mobile/-/git/raw/main/latest.json"
