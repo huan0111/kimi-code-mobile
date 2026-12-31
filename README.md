@@ -4,7 +4,7 @@
 
 Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源。它通过 Kimi Code Desktop 的远程控制功能连接电脑。在手机上展开项目，就能看到哪些会话还在运行。点进原会话，查看进度、处理审批或继续发指令。任务仍在电脑上执行。
 
-**[下载 1.8 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.8/Kimi-Code-Mobile-1.8.apk)** · [GitHub 发布页](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.8) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.8)
+**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.8/Kimi-Code-Mobile-1.8.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.8/Kimi-Code-Mobile-1.8.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.8)
 
 非官方安卓版 · Android 9+ · **[1.8 正式版](https://github.com/huan0111/kimi-code-mobile/releases/latest)**
 
@@ -14,7 +14,7 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 
 已适配 Kimi Code 官方新版远程控制界面，使用 Kimi Code Desktop 1.8.1 和 1.9.0 的移动界面组件验证。
 
-如果应用内仍提示已是最新版本，可直接下载 1.8 APK 覆盖安装，无需卸载或重新配对。
+认准双手捧着手机的蓝色助手图标。已有用户可在「设置 → 检查更新」中直接升级，无需卸载。
 
 ## 在全屏项目页切换会话
 
@@ -87,7 +87,7 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 
 ### 安装包校验
 
-应用优先从 CNB 检查更新，失败后尝试 GitHub。交给 Android 安装前会校验文件完整性、包名、签名和版本。包名为 `com.ka01.remote`。首次安装时，Android 可能要求你允许当前应用安装 APK。
+两个下载入口提供同一份 APK。应用优先从 CNB 检查更新，失败后尝试 GitHub。交给 Android 安装前会校验文件完整性、包名、签名和版本。包名为 `com.ka01.remote`。首次安装时，Android 可能要求你允许当前应用安装 APK。
 
 也可以使用 Android SDK Build Tools 核对 APK。
 
