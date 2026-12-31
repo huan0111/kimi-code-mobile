@@ -4,11 +4,13 @@
 
 Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源。它通过 Kimi Code Desktop 的远程控制功能连接电脑。在手机上展开项目，就能看到哪些会话还在运行。点进原会话，查看进度、处理审批或继续发指令。任务仍在电脑上执行。
 
-**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.6/Kimi-Code-Mobile-1.6.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.6/Kimi-Code-Mobile-1.6.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.6)
+**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.7/Kimi-Code-Mobile-1.7.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.7/Kimi-Code-Mobile-1.7.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.7)
 
-非官方安卓版 · Android 9+ · **[1.6 正式版](https://github.com/huan0111/kimi-code-mobile/releases/latest)**
+非官方安卓版 · Android 9+ · **[1.7 正式版](https://github.com/huan0111/kimi-code-mobile/releases/latest)**
 
-**1.6 已适配 Kimi Code 官方新版远程控制界面。** 已在 [Kimi Code Desktop 1.8.1](https://github.com/MoonshotAI/kimi-code/releases/tag/kimi-code-desktop%401.8.1) 的移动界面组件上验证。
+**1.7 新增语音输入。** 在新会话或已有会话里，点麦克风就能说。点黑色方块把语音转成可编辑的草稿，点蓝色箭头会转成文字并直接发送。点 × 取消本次语音，保留原有草稿和附件。
+
+已适配 Kimi Code 官方新版远程控制界面，使用 Kimi Code Desktop 1.8.1 和 1.9.0 的移动界面组件验证。
 
 认准双手捧着手机的蓝色助手图标。已有用户可在「设置 → 检查更新」中直接升级，无需卸载。
 
@@ -22,7 +24,7 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 
 - **看任务状态。** 蓝字标出当前会话「检查更新」。转圈表示「设计手机界面」仍在运行，蓝点表示未读，「待审批」提示你需要处理权限请求。
 - **接着上次的对话。** 列表底部的「最近」最多显示三条已加载的会话。返回列表时，应用会尽量保留展开状态和滚动位置。
-- **在项目里开新会话。** 点项目名右侧的气泡加号。新会话和已有会话都能在多行输入框里写草稿，工具、模型选择和发送按钮都在框内。
+- **在项目里开新会话。** 点项目名右侧的气泡加号。输入区默认一行，长文字自动展开。麦克风和发送键在文字右侧，附件、权限和模型选择留在下排。
 - **添加电脑上的文件夹。** 在右上角「⋮」里选「新建项目」，选择电脑目录或新建文件夹，再确认添加。只信任你了解来源的项目。
 
 ## 在手机上继续工作
@@ -73,10 +75,13 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 | 查看网络状态 | 网络恢复后重试首次连接 |
 | 安装未知应用 | 用户主动选择或确认 APK 后交给系统升级 |
 | 生物识别 | 应用锁与查看登录状态前本人验证 |
+| 麦克风 | 选择语音输入时交给手机系统识别普通话 |
 | 相机 | 扫描配对二维码，不需要时无需授权 |
 | 通知、振动 | 远控状态提醒 |
 
-不申请麦克风、通讯录、位置或短信权限。
+语音输入可选。首次使用需同意调用手机的系统语音识别服务并授权麦克风。部分服务会联网处理音频，识别效果和可用性取决于手机及网络。可在「远程设备 → 设置 → 系统语音识别」撤回同意。不使用语音也可以正常打字。
+
+不申请通讯录、位置或短信权限。
 
 ### 安装包校验
 
@@ -85,13 +90,13 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 也可以使用 Android SDK Build Tools 核对 APK。
 
 ```bash
-apksigner verify --print-certs Kimi-Code-Mobile-1.6.apk
-sha256sum Kimi-Code-Mobile-1.6.apk
+apksigner verify --print-certs Kimi-Code-Mobile-1.7.apk
+sha256sum Kimi-Code-Mobile-1.7.apk
 ```
 
 macOS 可使用 `shasum -a 256` 替代 `sha256sum`。
 
-发布前可在仓库根目录运行 `python3 tools/check-release.py --git dist/Kimi-Code-Mobile-1.6.apk`，离线核对构建版本、下载链接、安装包大小和首页提交说明。
+发布前可在仓库根目录运行 `python3 tools/check-release.py --git dist/Kimi-Code-Mobile-1.7.apk`，离线核对构建版本、下载链接、安装包大小和首页提交说明。
 
 ## 自行构建
 
@@ -126,7 +131,7 @@ export RELEASE_KEY_PASS_FILE=/path/to/private-key-pass.txt
 
 ### 配置双源并构建
 
-构建脚本接受两个可选环境变量。留空时不启用在线更新。1.6 正式版使用以下配置。
+构建脚本接受两个可选环境变量。留空时不启用在线更新。1.7 正式版使用以下配置。
 
 ```bash
 export KA01_UPDATE_CNB_MANIFEST_URL="https://cnb.cool/huan0111/kimi-code-mobile/-/git/raw/main/latest.json"

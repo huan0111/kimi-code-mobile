@@ -102,6 +102,17 @@ public class SettingsActivity extends ThemedActivity {
             }
         });
 
+        Switch speechSwitch = findViewById(R.id.speech_switch);
+        speechSwitch.setChecked(SpeechInputManager.consentEnabled(this));
+        speechSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                SpeechInputManager.setConsentEnabled(SettingsActivity.this, isChecked);
+            }
+        });
+        findViewById(R.id.speech_row).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { speechSwitch.performClick(); }
+        });
+
         findViewById(R.id.theme_row).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

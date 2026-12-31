@@ -83,6 +83,50 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/speech_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/list_gap"
+                android:background="@drawable/bg_device_row"
+                android:gravity="center_vertical"
+                android:minHeight="56dp"
+                android:orientation="horizontal"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/settings_speech"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_device_name" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/settings_speech_hint"
+                        android:textAppearance="@style/Text.KimiRC.Caption" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/speech_switch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/settings_speech" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/app_lock_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

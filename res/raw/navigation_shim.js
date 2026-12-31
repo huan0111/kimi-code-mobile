@@ -688,8 +688,8 @@
     color: var(--color-danger, #d84a4a) !important;
   }
   .composer[data-ka01-modern-composer="true"] > .composer-card {
-    grid-template-columns: 42px minmax(0, 1fr) auto auto !important;
-    grid-template-rows: auto minmax(64px, auto) auto auto !important;
+    grid-template-columns: 42px minmax(0, 1fr) auto auto auto !important;
+    grid-template-rows: auto minmax(44px, auto) auto auto !important;
     padding: 6px !important;
     border-radius: 20px !important;
   }
@@ -702,9 +702,9 @@
     border: var(--p-hairline, .5px) solid var(--color-composer-line, rgba(0,0,0,.08)) !important;
   }
   .composer[data-ka01-modern-composer="true"] > .composer-card > .cin-wrap {
-    grid-column: 1 / -1 !important;
+    grid-column: 1 / 4 !important;
     grid-row: 2 !important;
-    min-height: 64px !important;
+    min-height: 44px !important;
     padding: 8px 10px 4px !important;
     align-items: flex-start !important;
   }
@@ -713,7 +713,8 @@
   }
   .composer[data-ka01-modern-composer="true"] > .composer-card .ph,
   .composer[data-ka01-modern-composer="true"] > .composer-card .ph .ProseMirror {
-    min-height: 48px !important;
+    min-height: 24px !important;
+    height: auto !important;
     overflow-wrap: anywhere !important;
     white-space: pre-wrap !important;
   }
@@ -722,8 +723,36 @@
     grid-row: 3 !important;
     margin: 0 0 6px 6px !important;
   }
-  .composer[data-ka01-modern-composer="true"] > .composer-card .model-pill {
+  .composer[data-ka01-modern-composer="true"] > .composer-card .perm-pill {
+    display: inline-flex !important;
+    align-items: center !important;
     grid-column: 2 !important;
+    grid-row: 3 !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 32px !important;
+    margin: 0 4px 6px 0 !important;
+    overflow: hidden !important;
+    color: var(--color-text-muted) !important;
+  }
+  .composer[data-ka01-modern-composer="true"] > .composer-card .perm-pill > span {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .composer[data-ka01-modern-composer="true"] .perm-dropdown {
+    right: 0 !important;
+    left: auto !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+  .composer[data-ka01-modern-composer="true"] .perm-dropdown.flip-down {
+    top: auto !important;
+    bottom: calc(100% + 8px) !important;
+    max-height: min(480px, calc(100dvh - 120px)) !important;
+  }
+  .composer[data-ka01-modern-composer="true"] > .composer-card .model-pill {
+    grid-column: 3 !important;
     grid-row: 3 !important;
     min-width: 0 !important;
     max-width: 100% !important;
@@ -732,14 +761,41 @@
     justify-self: start !important;
   }
   .composer[data-ka01-modern-composer="true"] > .composer-card .ctx-group {
-    grid-column: 3 !important;
+    grid-column: 4 !important;
     grid-row: 3 !important;
     margin: 0 0 6px !important;
   }
+  .composer[data-ka01-modern-composer="true"] > .composer-card .toolbar-right .model-pill {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+  }
+  .composer[data-ka01-modern-composer="true"] > .composer-card .toolbar-right .model-pill .mp-name {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .composer[data-ka01-modern-composer="true"] > .composer-card [data-ka01-speech-mic] {
+    flex: 0 0 34px !important;
+    grid-column: 4 !important;
+    grid-row: 2 !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0 4px 6px 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    align-self: center !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
   .composer[data-ka01-modern-composer="true"] > .composer-card .send,
   .composer[data-ka01-modern-composer="true"] > .composer-card .stop {
-    grid-column: 4 !important;
-    grid-row: 3 !important;
+    grid-column: 5 !important;
+    grid-row: 2 !important;
+    align-self: center !important;
     margin: 0 6px 6px 0 !important;
   }
   .u-turn .u-bub.turn-anchor .u-text {
@@ -1121,11 +1177,93 @@
         more.innerHTML = '<svg data-ka01-chat-more="true" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.2 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z M12 12 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z M12 18.8 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z" fill="currentColor"/></svg>';
     }
 
+    var speechOwner = null;
+    var speechDraftSnapshot = "";
+    var speechComposerOwner = "";
+    var speechAnchorScheduled = false;
+
+    function ensureModernSpeechMic(composer) {
+        var right = composer.querySelector('.toolbar-right');
+        if (!right || right.querySelector('[data-ka01-speech-mic]')) return;
+        var mic = document.createElement('button');
+        mic.type = 'button';
+        mic.tabIndex = -1;
+        mic.setAttribute('aria-hidden', 'true');
+        mic.setAttribute('data-ka01-speech-mic', 'true');
+        mic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+        var send = right.querySelector('.send, .stop');
+        if (send && send.parentNode) send.parentNode.insertBefore(mic, send);
+        else right.appendChild(mic);
+    }
+
+    function scheduleSpeechAnchor() {
+        if (speechAnchorScheduled) return;
+        speechAnchorScheduled = true;
+        requestAnimationFrame(function () {
+            speechAnchorScheduled = false;
+            if (!window.AndroidSpeechUI) return;
+            var mic = document.querySelector('.composer[data-ka01-modern-composer] [data-ka01-speech-mic]');
+            if (window.top === window.self && mic && mic.getClientRects().length) {
+                var rect = mic.getBoundingClientRect();
+                window.AndroidSpeechUI.setAnchor(rect.left, rect.top, rect.width, rect.height);
+            } else {
+                window.AndroidSpeechUI.clear();
+            }
+        });
+    }
+
+    window.__ka01Speech = {
+        begin: function (generation, owner) {
+            speechOwner = { generation: generation, owner: owner };
+            speechDraftSnapshot = "";
+        },
+        cancel: function () {
+            speechOwner = null;
+            speechDraftSnapshot = "";
+        },
+        isAnchorTrusted: function () {
+            var mic = document.querySelector('.composer[data-ka01-modern-composer] [data-ka01-speech-mic]');
+            return window.top === window.self && !!(mic && mic.getClientRects().length);
+        },
+        insert: function (generation, owner, value) {
+            if (!speechOwner || speechOwner.generation !== generation || speechOwner.owner !== owner
+                || location.href !== owner) return false;
+            var editor = document.querySelector('.composer[data-ka01-modern-composer] .ProseMirror');
+            speechOwner = null;
+            if (!editor || typeof value !== 'string' || !value.trim()) return false;
+            editor.focus();
+            var prefix = editor.textContent && !/\s$/.test(editor.textContent) ? ' ' : '';
+            var inserted = document.execCommand('insertText', false, prefix + value.trim()) === true;
+            if (!inserted || editor.textContent.indexOf(value.trim()) < 0) return false;
+            speechDraftSnapshot = editor.textContent;
+            return true;
+        },
+        canSend: function (owner) {
+            if (!speechDraftSnapshot || location.href !== owner) return false;
+            var editor = document.querySelector('.composer[data-ka01-modern-composer] .ProseMirror');
+            if (!editor || editor.textContent !== speechDraftSnapshot || !speechDraftSnapshot.trim()) return false;
+            var send = document.querySelector('.composer[data-ka01-modern-composer] .send');
+            var stop = document.querySelector('.composer[data-ka01-modern-composer] .stop');
+            return !!(send && send.getClientRects().length && !send.disabled
+                && send.getAttribute('aria-disabled') !== 'true'
+                && (!stop || !stop.getClientRects().length));
+        }
+    };
+
     function enhanceModernComposer() {
+        var nextOwner = modernConversation && visible(modernConversation) ? location.href : "";
+        if (speechComposerOwner !== nextOwner) {
+            var oldMics = document.querySelectorAll('[data-ka01-speech-mic]');
+            for (var i = 0; i < oldMics.length; i++) oldMics[i].remove();
+            speechOwner = null;
+            speechDraftSnapshot = "";
+            speechComposerOwner = nextOwner;
+            if (window.AndroidSpeechUI) window.AndroidSpeechUI.clear();
+        }
         var marked = document.querySelectorAll('.composer[data-ka01-new-draft], .composer[data-ka01-modern-composer]');
-        for (var i = 0; i < marked.length; i++) {
-            marked[i].removeAttribute('data-ka01-new-draft');
-            marked[i].removeAttribute('data-ka01-modern-composer');
+        for (var j = 0; j < marked.length; j++) {
+            marked[j].removeAttribute('data-ka01-new-draft');
+            marked[j].removeAttribute('data-ka01-modern-composer');
         }
         if (!modernConversation || !visible(modernConversation)) return;
         var draft = location.pathname.indexOf('/sessions/') < 0
@@ -1136,9 +1274,11 @@
                 && composers[j].querySelector(':scope > .composer-card > .toolbar .composer-attach')
                 && composers[j].querySelector(':scope > .composer-card > .toolbar .send')) {
                 composers[j].setAttribute('data-ka01-modern-composer', 'true');
+                ensureModernSpeechMic(composers[j]);
                 if (draft) composers[j].setAttribute('data-ka01-new-draft', 'true');
             }
         }
+        scheduleSpeechAnchor();
     }
 
     function enhanceModern() {
@@ -1927,5 +2067,11 @@
         characterData: true,
         attributeFilter: ["class", "hidden", "style", "aria-expanded", "aria-selected", "data-state", "data-status", "data-updated-at"]
     });
+    window.addEventListener('resize', scheduleSpeechAnchor, {passive:true});
+    document.addEventListener('scroll', scheduleSpeechAnchor, {capture:true, passive:true});
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', scheduleSpeechAnchor, {passive:true});
+        window.visualViewport.addEventListener('scroll', scheduleSpeechAnchor, {passive:true});
+    }
     schedule();
 })()

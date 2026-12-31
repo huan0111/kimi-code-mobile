@@ -50,7 +50,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 
-public abstract class WebActivity extends ThemedActivity {
+public abstract class WebActivity extends ThemedActivity implements SpeechInputManager.Host {
 
     public static final String EXTRA_NAME = "com.kimirc.shell.extra.NAME";
     public static final String EXTRA_URL = "com.kimirc.shell.extra.URL";
@@ -96,6 +96,7 @@ public abstract class WebActivity extends ThemedActivity {
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
     private LoginStateViewer loginStateViewer;
+    private SpeechInputManager speechInputManager;
     private ValueCallback<Uri[]> pendingFileCallback;
     private String accountId;
     private String nicknameProbe;
@@ -253,6 +254,8 @@ public abstract class WebActivity extends ThemedActivity {
         webView.addJavascriptInterface(new NavigationBridge(this), "AndroidNavigation");
         container.addView(webView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        speechInputManager = new SpeechInputManager(this, this, container);
+        webView.addJavascriptInterface(new SpeechUiBridge(speechInputManager), "AndroidSpeechUI");
 
         if (AccountStore.hasWipePending(this, slot)) {
             wipeSlotStorage(slot);
@@ -424,6 +427,7 @@ public abstract class WebActivity extends ThemedActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (speechInputManager != null) speechInputManager.onResume();
         activityResumed = true;
         if (webView != null) {
             webView.onResume();
@@ -451,6 +455,7 @@ public abstract class WebActivity extends ThemedActivity {
         if (intent == null) {
             return;
         }
+        if (speechInputManager != null) speechInputManager.onBack();
         String newUrl = intent.getStringExtra(EXTRA_URL);
         String newAccountId = intent.getStringExtra(EXTRA_ACCOUNT_ID);
         if (intent.getIntExtra(EXTRA_SLOT, -1) != slotIndex()
@@ -479,6 +484,14 @@ public abstract class WebActivity extends ThemedActivity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions,
             int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == SpeechInputManager.REQUEST_AUDIO_PERMISSION) {
+            if (speechInputManager != null) {
+                boolean granted = grantResults != null && grantResults.length > 0
+                        && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+                speechInputManager.onPermissionResult(granted);
+            }
+            return;
+        }
         if (requestCode != REQ_NOTIFY_PERMISSION) {
             return;
         }
@@ -498,6 +511,7 @@ public abstract class WebActivity extends ThemedActivity {
     @Override
     protected void onPause() {
         activityResumed = false;
+        if (speechInputManager != null) speechInputManager.onPause();
         recoveryHandler.removeCallbacks(failedDocumentRetry);
         if (webView != null) {
             rememberPosition();
@@ -527,6 +541,7 @@ public abstract class WebActivity extends ThemedActivity {
             networkCallback = null;
         }
         dismissPopup();
+        if (speechInputManager != null) speechInputManager.destroy();
         destroyWebView();
         super.onDestroy();
     }
@@ -707,6 +722,7 @@ public abstract class WebActivity extends ThemedActivity {
 
     @Override
     public void onBackPressed() {
+        if (speechInputManager != null) speechInputManager.onBack();
         if (popupView != null) {
             dismissPopup();
             return;
@@ -799,6 +815,7 @@ public abstract class WebActivity extends ThemedActivity {
     }
 
     private void dismissPopup() {
+        if (speechInputManager != null) speechInputManager.onPopup(false);
         if (popupView != null) {
             container.removeView(popupView);
             popupView.destroy();
@@ -808,6 +825,7 @@ public abstract class WebActivity extends ThemedActivity {
     }
 
     private void showPopup(WebView popup) {
+        if (speechInputManager != null) speechInputManager.onPopup(true);
         popupView = popup;
         container.addView(popup, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -1091,6 +1109,74 @@ public abstract class WebActivity extends ThemedActivity {
         public void onCloseWindow(WebView window) {
             dismissPopup();
         }
+    }
+
+    @Override
+    public boolean speechPageAllowed() {
+        return activityResumed && popupView == null && isRetainableRemotePage();
+    }
+
+    @Override
+    public void evaluateSpeech(String script) {
+        if (webView != null) webView.evaluateJavascript(script, null);
+    }
+
+    @Override
+    public void validateSpeechAnchor(final SpeechInputManager.SpeechOwnerCallback onValid) {
+        if (webView == null || !speechPageAllowed()) return;
+        String script = "(function(){return window.__ka01Speech&&window.__ka01Speech.isAnchorTrusted()?location.href:'';})()";
+        webView.evaluateJavascript(script, new ValueCallback<String>() {
+            @Override public void onReceiveValue(String value) {
+                if (!speechPageAllowed() || value == null) return;
+                try {
+                    Object decoded = new JSONTokener(value).nextValue();
+                    if (decoded instanceof String && !((String) decoded).isEmpty()) {
+                        onValid.onValid((String) decoded);
+                    }
+                } catch (JSONException ignored) {
+                }
+            }
+        });
+    }
+
+    @Override
+    public void insertSpeech(long generation, String owner, String text, final SpeechInputManager.SpeechInsertCallback onResult) {
+        if (webView == null || !speechPageAllowed()) return;
+        String script = "window.__ka01Speech&&window.__ka01Speech.insert(" + generation + ","
+                + JSONObject.quote(owner) + "," + JSONObject.quote(text) + ")";
+        webView.evaluateJavascript(script, new ValueCallback<String>() {
+            @Override public void onReceiveValue(String value) {
+                if (speechPageAllowed()) onResult.onResult("true".equals(value));
+            }
+        });
+    }
+
+    @Override
+    public void sendSpeech(String owner, final Runnable onSent, final Runnable onUnavailable) {
+        if (webView == null || !speechPageAllowed()) {
+            onUnavailable.run();
+            return;
+        }
+        String script = "(function(){if(!window.__ka01Speech||!window.__ka01Speech.canSend("
+                + JSONObject.quote(owner) + "))return false;var b=document.querySelector('.composer[data-ka01-modern-composer] .send');"
+                + "if(!b||!b.getClientRects().length||b.disabled||b.getAttribute('aria-disabled')==='true')return false;b.click();return true;})()";
+        webView.evaluateJavascript(script, new ValueCallback<String>() {
+            @Override public void onReceiveValue(String value) {
+                if (!speechPageAllowed()) {
+                    onUnavailable.run();
+                } else if ("true".equals(value)) {
+                    onSent.run();
+                } else {
+                    onUnavailable.run();
+                }
+            }
+        });
+    }
+
+    @Override
+    public void requestSpeechPermission() {
+        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},
+                SpeechInputManager.REQUEST_AUDIO_PERMISSION);
     }
 
     private static String safeHost(Uri uri) {
