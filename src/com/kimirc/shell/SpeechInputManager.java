@@ -452,12 +452,17 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
 
     @Override public void onTranscript(long generation, String owner, String text) {
         if (generation != activeGeneration) return;
-        final boolean send = sendRequested;
+        final boolean wantedSend = sendRequested;
+        final boolean send = wantedSend && controller.sendAllowed();
         sendRequested = false;
         host.insertSpeech(generation, owner, text, new SpeechInsertCallback() {
             @Override public void onResult(boolean inserted) {
                 if (!inserted) {
                     showStatus(activity.getString(send ? R.string.speech_send_unavailable : R.string.speech_error_failed));
+                    return;
+                }
+                if (wantedSend && !send) {
+                    showStatus(activity.getString(R.string.speech_send_unavailable));
                     return;
                 }
                 if (!send) {
@@ -521,11 +526,13 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
 
                 @Override public void onBufferReceived(byte[] buffer) { }
 
-                @Override public void onEndOfSpeech() { }
+                @Override public void onEndOfSpeech() {
+                    listener.onEndpoint();
+                }
 
                 @Override public void onError(int error) {
                     if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-                        listener.onError(SpeechInputController.ERROR_EMPTY);
+                        listener.onError(SpeechInputController.ERROR_RECOVERABLE);
                     } else if (error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
                         listener.onError(SpeechInputController.ERROR_TIMEOUT);
                     } else if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {

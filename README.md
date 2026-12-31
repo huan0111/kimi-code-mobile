@@ -4,11 +4,13 @@
 
 Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源。它通过 Kimi Code Desktop 的远程控制功能连接电脑。在手机上展开项目，就能看到哪些会话还在运行。点进原会话，查看进度、处理审批或继续发指令。任务仍在电脑上执行。
 
-**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.7/Kimi-Code-Mobile-1.7.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.7/Kimi-Code-Mobile-1.7.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.7)
+**[国内下载 APK](https://cnb.cool/huan0111/kimi-code-mobile/-/releases/download/1.8/Kimi-Code-Mobile-1.8.apk)** · [GitHub 下载 APK](https://github.com/huan0111/kimi-code-mobile/releases/download/1.8/Kimi-Code-Mobile-1.8.apk) · [产品主页与使用指南](https://huan0111.github.io/kimi-code-mobile/) · [版本说明](https://github.com/huan0111/kimi-code-mobile/releases/tag/1.8)
 
-非官方安卓版 · Android 9+ · **[1.7 正式版](https://github.com/huan0111/kimi-code-mobile/releases/latest)**
+非官方安卓版 · Android 9+ · **[1.8 正式版](https://github.com/huan0111/kimi-code-mobile/releases/latest)**
 
-**1.7 新增语音输入。** 在新会话或已有会话里，点麦克风就能说。点黑色方块把语音转成可编辑的草稿，点蓝色箭头会转成文字并直接发送。点 × 取消本次语音，保留原有草稿和附件。
+**1.8 改进了连续语音输入。** 说话时可以停下来想一想，再接着说。遇到短暂的识别超时或未匹配到语音，应用会尝试恢复。录音时会显示波形，音量信息不可用时也能看出正在监听。
+
+点麦克风开始，点黑色方块转成可编辑的草稿，点蓝色箭头转写并发送，点 × 取消。如果前一段只有临时识别结果，点发送也会先保留草稿，方便你检查。单次录音最长 60 秒。系统识别服务持续出错或网络超时时仍可能暂停。
 
 已适配 Kimi Code 官方新版远程控制界面，使用 Kimi Code Desktop 1.8.1 和 1.9.0 的移动界面组件验证。
 
@@ -90,13 +92,13 @@ Kimi Code Mobile 是一款非官方的 Kimi Code 安卓客户端，免费开源�
 也可以使用 Android SDK Build Tools 核对 APK。
 
 ```bash
-apksigner verify --print-certs Kimi-Code-Mobile-1.7.apk
-sha256sum Kimi-Code-Mobile-1.7.apk
+apksigner verify --print-certs Kimi-Code-Mobile-1.8.apk
+sha256sum Kimi-Code-Mobile-1.8.apk
 ```
 
 macOS 可使用 `shasum -a 256` 替代 `sha256sum`。
 
-发布前可在仓库根目录运行 `python3 tools/check-release.py --git dist/Kimi-Code-Mobile-1.7.apk`，离线核对构建版本、下载链接、安装包大小和首页提交说明。
+发布前可在仓库根目录运行 `python3 tools/check-release.py --git dist/Kimi-Code-Mobile-1.8.apk`，离线核对构建版本、下载链接、安装包大小和首页提交说明。
 
 ## 自行构建
 
@@ -131,7 +133,7 @@ export RELEASE_KEY_PASS_FILE=/path/to/private-key-pass.txt
 
 ### 配置双源并构建
 
-构建脚本接受两个可选环境变量。留空时不启用在线更新。1.7 正式版使用以下配置。
+构建脚本接受两个可选环境变量。留空时不启用在线更新。1.8 正式版使用以下配置。
 
 ```bash
 export KA01_UPDATE_CNB_MANIFEST_URL="https://cnb.cool/huan0111/kimi-code-mobile/-/git/raw/main/latest.json"
