@@ -3,10 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 APP_NAME="Kimi-Code-Mobile"
-VERSION_NAME="1.8"
-VERSION_CODE=25
+VERSION_NAME="1.9"
+VERSION_CODE=26
 MIN_SDK=28
-TARGET_SDK=34
+TARGET_SDK=36
 
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 if [ -z "$SDK" ] && [ -d "$HOME/AppData/Local/Android/Sdk" ]; then

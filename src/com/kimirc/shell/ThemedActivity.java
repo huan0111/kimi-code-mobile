@@ -2,7 +2,10 @@ package com.kimirc.shell;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Build;
 import android.os.Bundle;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 // 明暗模式要在 setContentView 之前作用到资源上，所以统一在 attachBaseContext 里包一层配置。
 public abstract class ThemedActivity extends Activity {
@@ -21,6 +24,15 @@ public abstract class ThemedActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    new OnBackInvokedCallback() {
+                        @Override public void onBackInvoked() {
+                            ThemedActivity.this.onBackPressed();
+                        }
+                    });
+        }
         PrivacyStore.applyScreenshotPolicy(this);
     }
 
@@ -30,6 +42,7 @@ public abstract class ThemedActivity extends Activity {
     protected void onResume() {
         super.onResume();
         PrivacyStore.applyScreenshotPolicy(this);
+        SystemBars.apply(this);
         if (!themeReloadPending && !appliedTheme.equals(ThemeStore.mode(this))) {
             // uiMode 只在 attachBaseContext 里覆盖一次，主题换过就得重建，否则这个窗口一直用旧主题。
             themeReloadPending = true;

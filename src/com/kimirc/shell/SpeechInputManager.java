@@ -84,7 +84,8 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
         this.host = host;
         this.container = container;
         density = activity.getResources().getDisplayMetrics().density;
-        controller = new SpeechInputController(new RecognizerEngine(activity), new HandlerScheduler(handler), this);
+        controller = new SpeechInputController(new SegmentedSpeechEngine(activity,
+                new RecognizerEngine(activity)), new HandlerScheduler(handler), this);
         microphone = new ImageButton(activity);
         microphone.setImageResource(R.drawable.ic_speech_mic);
         microphone.setBackgroundResource(android.R.color.transparent);
@@ -439,7 +440,11 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
             return;
         }
         if (anchorVisible && host.speechPageAllowed()) microphone.setVisibility(View.VISIBLE);
-        if (error == SpeechInputController.ERROR_TIMEOUT) {
+        if (error == SpeechInputController.ERROR_NETWORK_TIMEOUT) {
+            showStatus(activity.getString(R.string.speech_error_network_timeout));
+        } else if (error == SpeechInputController.ERROR_NETWORK_TIMEOUT_EMPTY) {
+            showStatus(activity.getString(R.string.speech_error_network_timeout_empty));
+        } else if (error == SpeechInputController.ERROR_TIMEOUT) {
             showStatus(activity.getString(R.string.speech_error_timeout));
         } else if (error == SpeechInputController.ERROR_EMPTY) {
             showStatus(activity.getString(R.string.speech_error_empty));
@@ -454,11 +459,16 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
         if (generation != activeGeneration) return;
         final boolean wantedSend = sendRequested;
         final boolean send = wantedSend && controller.sendAllowed();
+        final boolean unrecognizedSpeech = controller.hasUnrecognizedSpeech();
         sendRequested = false;
         host.insertSpeech(generation, owner, text, new SpeechInsertCallback() {
             @Override public void onResult(boolean inserted) {
                 if (!inserted) {
                     showStatus(activity.getString(send ? R.string.speech_send_unavailable : R.string.speech_error_failed));
+                    return;
+                }
+                if (unrecognizedSpeech) {
+                    showStatus(activity.getString(R.string.speech_partial_unrecognized));
                     return;
                 }
                 if (wantedSend && !send) {
@@ -502,7 +512,7 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
         }
     }
 
-    private static final class RecognizerEngine implements SpeechInputController.Engine {
+    static final class RecognizerEngine implements SpeechInputController.Engine {
         private final Activity activity;
         private SpeechRecognizer recognizer;
 
@@ -517,7 +527,7 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
                 @Override public void onReadyForSpeech(Bundle params) { }
 
                 @Override public void onBeginningOfSpeech() {
-                    listener.onActivity();
+                    listener.onSpeechStart();
                 }
 
                 @Override public void onRmsChanged(float rmsdB) {
@@ -534,7 +544,7 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
                     if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
                         listener.onError(SpeechInputController.ERROR_RECOVERABLE);
                     } else if (error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
-                        listener.onError(SpeechInputController.ERROR_TIMEOUT);
+                        listener.onError(SpeechInputController.ERROR_NETWORK_TIMEOUT);
                     } else if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                         listener.onError(SpeechInputController.ERROR_UNAVAILABLE);
                     } else {

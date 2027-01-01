@@ -192,6 +192,9 @@
     <string name="speech_send_unavailable">未能发送，文字已保留在草稿中</string>
     <string name="speech_cancel">取消录音</string>
     <string name="speech_error_timeout">识别超时，部分结果不能发送。点黑方块保留已识别内容，或点×取消。</string>
+    <string name="speech_error_network_timeout">网络识别超时，已停止续听；已识别内容保留在草稿，可检查网络后重新轻点语音。</string>
+    <string name="speech_error_network_timeout_empty">网络识别超时，未获得可编辑文字，请检查网络后重新轻点语音。</string>
+    <string name="speech_partial_unrecognized">部分语音未识别，请核对草稿</string>
     <string name="speech_error_empty">没有听清，请重试。</string>
     <string name="speech_error_failed">语音识别失败，请重试。</string>
     <string name="settings_speech">系统语音识别</string>

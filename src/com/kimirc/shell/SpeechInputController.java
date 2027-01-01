@@ -18,10 +18,12 @@ public final class SpeechInputController {
     public static final int ERROR_FAILED = 4;
     public static final int ERROR_PAUSED_FINAL = 5;
     public static final int ERROR_RECOVERABLE = 6;
+    public static final int ERROR_NETWORK_TIMEOUT = 7;
+    public static final int ERROR_NETWORK_TIMEOUT_EMPTY = 8;
 
     static final long SILENCE_TIMEOUT_MS = 15000L;
     static final long MAX_RECORD_TIMEOUT_MS = 60000L;
-    static final long RESULT_TIMEOUT_MS = 3000L;
+    static final long RESULT_TIMEOUT_MS = 8000L;
     static final long ENDPOINT_RESTART_MS = 1200L;
     static final long RECOVERY_RESTART_MS = 400L;
     static final int MAX_RECOVERY_ATTEMPTS = 2;
@@ -31,14 +33,18 @@ public final class SpeechInputController {
         void stop();
         void cancel();
         void destroy();
+        default boolean awaitCompletion() { return false; }
     }
 
     public interface Listener {
         void onActivity();
+        default void onSpeechStart() { onActivity(); }
         void onEndpoint();
         void onLevel(float level);
         void onPartial(String text);
         void onFinal(String text);
+        default void onSegment(String text) { onFinal(text); }
+        default void onSessionEnd() { onFinal(""); }
         void onError(int error);
     }
 
@@ -61,6 +67,7 @@ public final class SpeechInputController {
     private int engineSequence;
     private int recoveryAttempts;
     private int partialEngineId = -1;
+    private int speechStartEngineId = -1;
     private String owner = "";
     private String partial = "";
     private String earlyFinal = "";
@@ -69,6 +76,8 @@ public final class SpeechInputController {
     private final Set<Integer> confirmedPartialIds = new HashSet<>();
     private boolean confirmRequested;
     private boolean unconfirmedPartial;
+    private boolean unrecognizedSpeech;
+    private boolean segmentActivity;
 
     private final Runnable silenceTimeout = new Runnable() {
         @Override public void run() { expireRecording(); }
@@ -100,7 +109,8 @@ public final class SpeechInputController {
     private final Runnable resultTimeout = new Runnable() {
         @Override public void run() {
             if (state == STATE_RECOGNIZING && (!partial.isEmpty() || !earlyFinal.isEmpty())) {
-                callback.onState(state, ERROR_TIMEOUT);
+                unconfirmedPartial = true;
+                finish(generation, recognizedText());
             } else {
                 fail(ERROR_TIMEOUT);
             }
@@ -127,6 +137,10 @@ public final class SpeechInputController {
         confirmedPartialIds.clear();
         partialEngineId = -1;
         recoveryAttempts = 0;
+        speechStartEngineId = -1;
+        unrecognizedSpeech = false;
+        segmentActivity = false;
+
         state = STATE_RECORDING;
         callback.onState(state, ERROR_NONE);
         scheduler.post(silenceTimeout, SILENCE_TIMEOUT_MS);
@@ -146,18 +160,26 @@ public final class SpeechInputController {
             @Override public void onActivity() {
                 synchronized (SpeechInputController.this) {
                     if (ticket == generation && engineId == engineSequence && state == STATE_RECORDING) {
+                        segmentActivity = true;
                         scheduler.remove(silenceTimeout);
                         scheduler.post(silenceTimeout, SILENCE_TIMEOUT_MS);
                     }
                 }
             }
 
+            @Override public void onSpeechStart() {
+                synchronized (SpeechInputController.this) {
+                    if (ticket == generation && engineId == engineSequence && state == STATE_RECORDING) {
+                        onActivity();
+                        if (partial.isEmpty()) speechStartEngineId = engineId;
+                    }
+                }
+            }
+
             @Override public void onEndpoint() {
                 synchronized (SpeechInputController.this) {
-                    if (ticket == generation && engineId == engineSequence
-                            && state == STATE_RECORDING && !confirmRequested) {
+                    if (ticket == generation && engineId == engineSequence) {
                         scheduler.remove(endpointRestart);
-                        scheduler.post(endpointRestart, ENDPOINT_RESTART_MS);
                     }
                 }
             }
@@ -165,6 +187,7 @@ public final class SpeechInputController {
             @Override public void onLevel(float level) {
                 synchronized (SpeechInputController.this) {
                     if (ticket == generation && engineId == engineSequence && state == STATE_RECORDING) {
+                        segmentActivity = true;
                         callback.onLevel(level);
                         if (level > 0.03f) onActivity();
                     }
@@ -173,9 +196,13 @@ public final class SpeechInputController {
 
             @Override public void onPartial(String text) {
                 synchronized (SpeechInputController.this) {
-                    if (ticket == generation && engineId == engineSequence && state == STATE_RECORDING && text != null) {
-                        partial = text;
+                    String cleaned = text == null ? "" : text.trim();
+                    if (ticket == generation && engineId == engineSequence && state != STATE_IDLE
+                            && state != STATE_CANCELLED && !cleaned.isEmpty()) {
+                        partial = cleaned;
                         partialEngineId = engineId;
+                        if (speechStartEngineId == engineId) speechStartEngineId = -1;
+                        segmentActivity = true;
                         seenPartialIds.add(engineId);
                         unconfirmedPartial = true;
                         onActivity();
@@ -190,14 +217,27 @@ public final class SpeechInputController {
                     scheduler.remove(endpointRestart);
                     scheduler.remove(recoveryRestart);
                     String cleaned = text == null ? "" : text.trim();
-                    if (!cleaned.isEmpty()) recoveryAttempts = 0;
+                    if (cleaned.isEmpty() && confirmRequested && !recognizedText().isEmpty()) {
+                        unconfirmedPartial = true;
+                        finish(ticket, recognizedText());
+                        return;
+                    }
+                    if (!cleaned.isEmpty()) {
+                        recoveryAttempts = 0;
+                        if (speechStartEngineId == engineId) speechStartEngineId = -1;
+                    }
+                    if (partialEngineId != engineId) {
+                        capturePartial();
+                    }
                     if (state == STATE_RECORDING && !confirmRequested) {
                         if (cleaned.isEmpty()) {
-                            onActivity();
+                            engineError(ticket, engineId, ERROR_RECOVERABLE);
                             return;
                         }
                         segments.add(cleaned);
                         updatePartialConfirmation(engineId, cleaned);
+                        segmentActivity = false;
+
                         partial = "";
                         earlyFinal = recognizedText();
                         callback.onState(state, ERROR_PAUSED_FINAL);
@@ -223,6 +263,48 @@ public final class SpeechInputController {
                 }
             }
 
+            @Override public void onSegment(String text) {
+                synchronized (SpeechInputController.this) {
+                    if (ticket != generation || engineId != engineSequence
+                            || state == STATE_IDLE || state == STATE_CANCELLED) return;
+                    String cleaned = text == null ? "" : text.trim();
+                    if (cleaned.isEmpty()) return;
+                    scheduler.remove(endpointRestart);
+                    scheduler.remove(recoveryRestart);
+                    recoveryAttempts = 0;
+                    if (speechStartEngineId == engineId) speechStartEngineId = -1;
+                    if (partialEngineId != engineId) capturePartial();
+                    if (segments.isEmpty() || !segments.get(segments.size() - 1).equals(cleaned)) {
+                        segments.add(cleaned);
+                    }
+                    updatePartialConfirmation(engineId, cleaned);
+                    partial = "";
+                    earlyFinal = recognizedText();
+                    segmentActivity = false;
+                    callback.onState(state, ERROR_PAUSED_FINAL);
+                }
+            }
+
+            @Override public void onSessionEnd() {
+                synchronized (SpeechInputController.this) {
+                    if (ticket != generation || engineId != engineSequence
+                            || state == STATE_IDLE || state == STATE_CANCELLED) return;
+                    if (state == STATE_RECORDING && !confirmRequested) {
+                        engineError(ticket, engineId, ERROR_RECOVERABLE);
+                        return;
+                    }
+                    if (state == STATE_RECOGNIZING && confirmRequested) {
+                        if (speechStartEngineId == engineId && partial.isEmpty()) {
+                            unrecognizedSpeech = true;
+                            speechStartEngineId = -1;
+                        }
+                        String recognized = recognizedText();
+                        if (recognized.isEmpty()) fail(ticket, ERROR_EMPTY);
+                        else finish(ticket, recognized);
+                    }
+                }
+            }
+
             @Override public void onError(int error) {
                 engineError(ticket, engineId, error);
             }
@@ -230,8 +312,7 @@ public final class SpeechInputController {
     }
 
     private void updatePartialConfirmation(int engineId, String finalText) {
-        if (partialEngineId == engineId && !finalText.isEmpty()
-                && (partial.isEmpty() || finalText.contains(partial))) {
+        if (partialEngineId == engineId && !finalText.isEmpty()) {
             confirmedPartialIds.add(engineId);
         }
         unconfirmedPartial = !confirmedPartialIds.containsAll(seenPartialIds);
@@ -248,7 +329,11 @@ public final class SpeechInputController {
     }
 
     public synchronized boolean sendAllowed() {
-        return !unconfirmedPartial && !earlyFinal.isEmpty();
+        return !unconfirmedPartial && !unrecognizedSpeech && !earlyFinal.isEmpty();
+    }
+
+    public synchronized boolean hasUnrecognizedSpeech() {
+        return unrecognizedSpeech;
     }
 
     private String recognizedText() {
@@ -287,7 +372,7 @@ public final class SpeechInputController {
             return;
         }
         if (ticket != generation || state != STATE_RECOGNIZING) return;
-        if (!earlyFinal.isEmpty() && partial.isEmpty()) {
+        if (!engine.awaitCompletion() && !earlyFinal.isEmpty() && partial.isEmpty() && !segmentActivity) {
             finish(ticket, earlyFinal);
             return;
         }
@@ -315,6 +400,10 @@ public final class SpeechInputController {
         confirmedPartialIds.clear();
         partialEngineId = -1;
         recoveryAttempts = 0;
+        speechStartEngineId = -1;
+        unrecognizedSpeech = false;
+        segmentActivity = false;
+
         try {
             engine.cancel();
         } catch (RuntimeException ignored) {
@@ -345,7 +434,13 @@ public final class SpeechInputController {
 
     private void engineError(int ticket, int engineId, int error) {
         if (ticket != generation || engineId != engineSequence || state == STATE_IDLE || state == STATE_CANCELLED) return;
-        if (error == ERROR_RECOVERABLE && state == STATE_RECORDING && !confirmRequested
+        boolean recoverable = error == ERROR_RECOVERABLE || error == ERROR_NETWORK_TIMEOUT;
+        if (recoverable && state == STATE_RECORDING
+                && speechStartEngineId == engineId && partial.isEmpty()) {
+            unrecognizedSpeech = true;
+            speechStartEngineId = -1;
+        }
+        if (recoverable && state == STATE_RECORDING && !confirmRequested
                 && recoveryAttempts < MAX_RECOVERY_ATTEMPTS) {
             capturePartial();
             recoveryAttempts++;
@@ -357,6 +452,8 @@ public final class SpeechInputController {
         }
         capturePartial();
         if (earlyFinal.isEmpty()) {
+            if (error == ERROR_NETWORK_TIMEOUT) error = ERROR_NETWORK_TIMEOUT_EMPTY;
+            else if (error == ERROR_RECOVERABLE) error = ERROR_EMPTY;
             fail(ticket, error);
             return;
         }
@@ -371,7 +468,10 @@ public final class SpeechInputController {
             engine.cancel();
         } catch (RuntimeException ignored) {
         }
-        callback.onState(state, error);
+        confirmRequested = true;
+        unconfirmedPartial = true;
+        finish(ticket, recognizedText());
+        callback.onState(STATE_IDLE, error);
     }
 
     private void expireRecording() {
@@ -388,9 +488,14 @@ public final class SpeechInputController {
             return;
         }
         if (ticket != generation || state != STATE_RECOGNIZING) return;
-        if (!earlyFinal.isEmpty()) callback.onState(state, ERROR_PAUSED_FINAL);
-        else if (!partial.isEmpty()) callback.onState(state, ERROR_TIMEOUT);
-        else fail(ERROR_TIMEOUT);
+        if (!earlyFinal.isEmpty() || !partial.isEmpty()) {
+            unconfirmedPartial = true;
+            confirmRequested = true;
+            finish(ticket, recognizedText());
+            callback.onState(STATE_IDLE, ERROR_TIMEOUT);
+        } else {
+            fail(ERROR_TIMEOUT);
+        }
     }
 
     private void finish(int ticket, String text) {
@@ -406,6 +511,10 @@ public final class SpeechInputController {
         scheduler.remove(recoveryRestart);
         scheduler.remove(resultTimeout);
         callback.onTranscript(ticket, owner, cleaned);
+        try {
+            if (engine.awaitCompletion()) engine.cancel();
+        } catch (RuntimeException ignored) {
+        }
         generation++;
         owner = "";
         partial = "";
@@ -417,6 +526,10 @@ public final class SpeechInputController {
         confirmedPartialIds.clear();
         partialEngineId = -1;
         recoveryAttempts = 0;
+        speechStartEngineId = -1;
+        unrecognizedSpeech = false;
+        segmentActivity = false;
+
         state = STATE_IDLE;
         callback.onState(state, ERROR_NONE);
     }
@@ -443,6 +556,10 @@ public final class SpeechInputController {
         confirmedPartialIds.clear();
         partialEngineId = -1;
         recoveryAttempts = 0;
+        speechStartEngineId = -1;
+        unrecognizedSpeech = false;
+        segmentActivity = false;
+
         state = STATE_IDLE;
         try {
             engine.cancel();
