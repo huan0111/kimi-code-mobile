@@ -50,7 +50,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 
-public abstract class WebActivity extends ThemedActivity implements SpeechInputManager.Host {
+public abstract class WebActivity extends ThemedActivity implements SpeechInputManager.Host, FileSaveBridge.Callback {
 
     public static final String EXTRA_NAME = "com.kimirc.shell.extra.NAME";
     public static final String EXTRA_URL = "com.kimirc.shell.extra.URL";
@@ -97,6 +97,7 @@ public abstract class WebActivity extends ThemedActivity implements SpeechInputM
     private ConnectivityManager.NetworkCallback networkCallback;
     private LoginStateViewer loginStateViewer;
     private SpeechInputManager speechInputManager;
+    private FileSaveBridge fileSaveBridge;
     private ValueCallback<Uri[]> pendingFileCallback;
     private String accountId;
     private String nicknameProbe;
@@ -256,6 +257,8 @@ public abstract class WebActivity extends ThemedActivity implements SpeechInputM
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         speechInputManager = new SpeechInputManager(this, this, container);
         webView.addJavascriptInterface(new SpeechUiBridge(speechInputManager), "AndroidSpeechUI");
+        fileSaveBridge = new FileSaveBridge(this, this);
+        webView.addJavascriptInterface(fileSaveBridge, "AndroidFileDownload");
 
         if (AccountStore.hasWipePending(this, slot)) {
             wipeSlotStorage(slot);
@@ -541,6 +544,7 @@ public abstract class WebActivity extends ThemedActivity implements SpeechInputM
             networkCallback = null;
         }
         dismissPopup();
+        if (fileSaveBridge != null) fileSaveBridge.cancel();
         if (speechInputManager != null) speechInputManager.destroy();
         destroyWebView();
         super.onDestroy();
@@ -742,6 +746,8 @@ public abstract class WebActivity extends ThemedActivity implements SpeechInputM
                         navigationBackInFlight = false;
                         if ("\"home\"".equals(value)) {
                             showDeviceHome();
+                        } else if ("\"history\"".equals(value)) {
+                            fallbackWebBack();
                         } else if (!"true".equals(value)) {
                             if (isRetainableRemotePage()) {
                                 showDeviceHome();
@@ -777,6 +783,7 @@ public abstract class WebActivity extends ThemedActivity implements SpeechInputM
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (fileSaveBridge != null) fileSaveBridge.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_FILE_CHOOSER && pendingFileCallback != null) {
             Uri[] results = null;
             if (resultCode == RESULT_OK && data != null) {
@@ -804,7 +811,14 @@ public abstract class WebActivity extends ThemedActivity implements SpeechInputM
                 && (host.equals(ALLOWED_HOST) || host.endsWith("." + ALLOWED_HOST));
     }
 
+    private static boolean isInternalResource(Uri uri) {
+        if (uri == null) return false;
+        String scheme = uri.getScheme();
+        return "blob".equalsIgnoreCase(scheme) || "data".equalsIgnoreCase(scheme);
+    }
+
     private void openExternally(Uri uri) {
+        if (isInternalResource(uri)) return;
         Intent intent = new Intent(Intent.ACTION_VIEW, uri);
         intent.addCategory(Intent.CATEGORY_BROWSABLE);
         try {
@@ -934,6 +948,7 @@ public abstract class WebActivity extends ThemedActivity implements SpeechInputM
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             super.onPageStarted(view, url, favicon);
+            if (fileSaveBridge != null) fileSaveBridge.cancel();
             currentMainUrl = url;
             deviceOffline = false;
             mainDocumentFailed = false;
@@ -988,6 +1003,9 @@ public abstract class WebActivity extends ThemedActivity implements SpeechInputM
         private boolean handleUri(Uri uri) {
             if (isAllowed(uri)) {
                 return false;
+            }
+            if (isInternalResource(uri)) {
+                return true;
             }
             Log.i(TAG, "main: external " + safeHost(uri));
             openExternally(uri);
@@ -1083,6 +1101,9 @@ public abstract class WebActivity extends ThemedActivity implements SpeechInputM
         }
 
         private boolean handlePopupUri(Uri uri) {
+            if (isInternalResource(uri)) {
+                return true;
+            }
             if (!isAllowed(uri)) {
                 Log.i(TAG, "popup: external " + safeHost(uri));
                 openExternally(uri);
@@ -1108,6 +1129,19 @@ public abstract class WebActivity extends ThemedActivity implements SpeechInputM
         @Override
         public void onCloseWindow(WebView window) {
             dismissPopup();
+        }
+    }
+
+    @Override
+    public String fileDownloadSession() {
+        return FileSaveBridge.sessionFromUrl(webView == null ? "" : webView.getUrl());
+    }
+
+    @Override
+    public void onFileDownloadFinished(int requestId) {
+        if (webView != null) {
+            webView.evaluateJavascript("window.__ka01FileDownload&&window.__ka01FileDownload.finish("
+                    + requestId + ")", null);
         }
     }
 

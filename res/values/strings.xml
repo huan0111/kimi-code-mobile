@@ -197,6 +197,23 @@
     <string name="speech_partial_unrecognized">部分语音未识别，请核对草稿</string>
     <string name="speech_error_empty">没有听清，请重试。</string>
     <string name="speech_error_failed">语音识别失败，请重试。</string>
-    <string name="settings_speech">系统语音识别</string>
-    <string name="settings_speech_hint">普通话输入。部分厂商可能联网处理音频，可在此撤回同意。</string>
+    <string name="settings_speech">语音输入</string>
+    <string name="settings_speech_hint">选择腾讯云或手机系统，关闭后不录音</string>
+    <string name="settings_speech_cloud">腾讯云</string>
+    <string name="settings_speech_system">手机系统</string>
+    <string name="settings_speech_off">关闭</string>
+    <string name="settings_speech_enable">同意启用</string>
+    <string name="file_save_failed">无法保存完整原文件</string>
+    <string name="speech_cloud_consent_title">语音输入</string>
+    <string name="speech_cloud_consent_message">录音将在联网后上传至腾讯云转写。</string>
+    <string name="speech_cloud_consent_allow">同意并开始</string>
+    <string name="speech_cloud_use_system">手机系统</string>
+    <string name="speech_cloud_retry">重试</string>
+    <string name="speech_cloud_discard">删除录音</string>
+    <string name="speech_cloud_pending">有已停止的录音待转写，可在原会话重试或删除</string>
+    <string name="speech_cloud_wrong_session">只能在原会话继续，当前未发送</string>
+    <string name="speech_cloud_retry_failed">转写未完成，原录音已保留，可重试或删除</string>
+    <string name="speech_cloud_insert_failed">文字写入失败，原录音已保留，可重试或删除</string>
+    <string name="speech_cloud_waiting_network">网络不可用，录音已保存，将在网络恢复后继续转写</string>
+    <string name="speech_cloud_quota">识别额度暂时不可用，原录音已保留，可重试或在设置中改用手机系统</string>
 </resources>

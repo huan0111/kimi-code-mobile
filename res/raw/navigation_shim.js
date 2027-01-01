@@ -805,6 +805,71 @@
     line-height: var(--markdown-body-line-height, 22px) !important;
   }
 }
+@media (hover: none) {
+  .composer[data-ka01-modern-composer] .media-thumb.is-composer .media-thumb-rm-slot {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  .composer[data-ka01-modern-composer] .media-thumb.is-composer .media-thumb-rm {
+    width: 24px !important;
+    height: 24px !important;
+    padding: 0 !important;
+  }
+  .composer[data-ka01-modern-composer] .media-thumb.is-composer .media-thumb-rm:before {
+    top: 0 !important;
+    right: 0 !important;
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .composer[data-ka01-modern-composer] .media-thumb.is-composer .media-thumb-rm svg {
+    top: 4px !important;
+    right: 4px !important;
+    width: 14px !important;
+    height: 14px !important;
+    transform: none !important;
+  }
+}
+.global-preview[data-ka01-hidden-load] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.file-preview [data-ka01-file-download] {
+  flex: none;
+  min-height: 32px;
+  padding: 0 10px;
+  border: var(--p-hairline, .5px) solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: 13px var(--font-ui, sans-serif);
+}
+[data-ka01-media-preview] {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(0,0,0,.88) !important;
+}
+[data-ka01-media-preview] > img {
+  display: block !important;
+  max-width: 94vw !important;
+  max-height: 86vh !important;
+  object-fit: contain !important;
+}
+[data-ka01-media-preview] > button {
+  position: absolute !important;
+  top: max(12px, env(safe-area-inset-top, 0px)) !important;
+  right: 12px !important;
+  width: 44px !important;
+  height: 44px !important;
+  border: 0 !important;
+  border-radius: 22px !important;
+  background: rgba(0,0,0,.55) !important;
+  color: #fff !important;
+  font: 30px/44px sans-serif !important;
+}
 @keyframes ka01-nav-spin { to { transform: rotate(360deg); } }
 `;
     (document.head || document.documentElement).appendChild(style);
@@ -1203,7 +1268,8 @@
             speechAnchorScheduled = false;
             if (!window.AndroidSpeechUI) return;
             var mic = document.querySelector('.composer[data-ka01-modern-composer] [data-ka01-speech-mic]');
-            if (window.top === window.self && mic && mic.getClientRects().length) {
+            if (window.top === window.self && !filePreviewPage()
+                && !document.querySelector('[data-ka01-media-preview]') && mic && mic.getClientRects().length) {
                 var rect = mic.getBoundingClientRect();
                 window.AndroidSpeechUI.setAnchor(rect.left, rect.top, rect.width, rect.height);
             } else {
@@ -1223,7 +1289,8 @@
         },
         isAnchorTrusted: function () {
             var mic = document.querySelector('.composer[data-ka01-modern-composer] [data-ka01-speech-mic]');
-            return window.top === window.self && !!(mic && mic.getClientRects().length);
+            return window.top === window.self && !filePreviewPage()
+                && !document.querySelector('[data-ka01-media-preview]') && !!(mic && mic.getClientRects().length);
         },
         insert: function (generation, owner, value) {
             if (!speechOwner || speechOwner.generation !== generation || speechOwner.owner !== owner
@@ -1731,6 +1798,7 @@
 
     function enhance() {
         scheduled = false;
+        enhanceFileDownload();
         if (enhanceModern()) return;
         enhanceConversationTopbar();
         var dialog = findDialog();
@@ -1914,8 +1982,28 @@
         return null;
     }
 
+    function filePreviewPage() {
+        var preview = document.querySelector('.global-preview.open.mobile .file-preview');
+        return visible(preview) ? preview : null;
+    }
+
+    function filePreviewBack() {
+        var preview = filePreviewPage();
+        if (!preview) return null;
+        var panel = preview.closest('.global-preview');
+        var officialBack = panel && panel.querySelector('.ptb-back');
+        if (visible(officialBack)) return officialBack;
+        var buttons = document.querySelectorAll('.global-preview.open.mobile button[aria-label], .ms-chat-head button[aria-label]');
+        for (var i = 0; i < buttons.length; i++) {
+            if (!visible(buttons[i]) || MODERN_BACK_LABELS.indexOf(buttons[i].getAttribute('aria-label') || '') < 0) continue;
+            var rect = buttons[i].getBoundingClientRect();
+            if (rect.left <= 120 && rect.top <= 160) return buttons[i];
+        }
+        return true;
+    }
+
     function mainRemote() {
-        return current || modernConversation || modernCover || officialSettingsBack()
+        return current || modernConversation || modernCover || officialSettingsBack() || filePreviewPage()
             || document.querySelector('[data-ka01-conversation-topbar]');
     }
 
@@ -1966,6 +2054,308 @@
         return null;
     }
 
+    var fileDownloadBusy = false;
+    var fileDownloadSequence = 0;
+    var directDownload = null;
+    var allowOfficialFileClick = false;
+    var FILE_DOWNLOAD_MAX = 50 * 1024 * 1024;
+    var DIRECT_FILE_EXTENSIONS = ['pdf','doc','docx','xls','xlsx','ppt','pptx','zip','rar','7z'];
+
+    function fileExtension(path) {
+        var match = /\.([a-z0-9]+)(?:$|[?#])/i.exec(path || '');
+        return match ? match[1].toLowerCase() : '';
+    }
+
+    function fileName(path) {
+        var parts = String(path || 'download').split(/[\\/]/);
+        var name = parts[parts.length - 1].replace(/[\x00-\x1f\x7f]/g, '').trim();
+        return name && name !== '.' && name !== '..' ? name.slice(-160) : 'download';
+    }
+
+    function sessionFromLocation() {
+        var match = /\/sessions\/([^/?#]+)/.exec(location.pathname);
+        if (!match) return '';
+        try { return decodeURIComponent(match[1]); } catch (e) { return ''; }
+    }
+
+    function directFileTarget(target) {
+        var element = target && target.closest ? target.closest('[data-file-path], [data-mention-path]') : null;
+        if (!element || element.closest('.file-preview')) return null;
+        var path = element.getAttribute('data-file-path') || element.getAttribute('data-mention-path') || '';
+        if (!path || DIRECT_FILE_EXTENSIONS.indexOf(fileExtension(path)) < 0) return null;
+        return {element: element, path: path};
+    }
+
+    function previewProps(preview) {
+        if (!preview) return null;
+        var app = document.querySelector('#app');
+        if (!app || !app._vnode) return null;
+        var visited = new Set();
+        function walk(vnode) {
+            if (!vnode || visited.has(vnode)) return null;
+            visited.add(vnode);
+            var props = vnode.component && vnode.component.props ? vnode.component.props : vnode.props;
+            if (props && props.file && props.downloadUrl !== undefined && props.mediaUrl !== undefined) {
+                return props;
+            }
+            if (vnode.component && vnode.component.subTree) {
+                var found = walk(vnode.component.subTree);
+                if (found) return found;
+            }
+            if (Array.isArray(vnode.children)) {
+                for (var i = 0; i < vnode.children.length; i++) {
+                    var child = walk(vnode.children[i]);
+                    if (child) return child;
+                }
+            }
+            return null;
+        }
+        var component = app._vnode.component;
+        return walk(component && component.subTree ? component.subTree : app._vnode);
+    }
+
+    function sameFilePath(actual, expected) {
+        if (!actual || !expected) return false;
+        if (actual === expected) return true;
+        return actual.endsWith('/' + expected) || expected.endsWith('/' + actual);
+    }
+
+    function restoreDirectPreview(ticket) {
+        var panels = document.querySelectorAll('[data-ka01-hidden-load]');
+        for (var i = 0; i < panels.length; i++) panels[i].removeAttribute('data-ka01-hidden-load');
+        if (!ticket || location.href !== ticket.owner) {
+            scheduleSpeechAnchor();
+            return;
+        }
+        var back = filePreviewBack();
+        if (back === true) history.back();
+        else if (back) back.click();
+        scheduleSpeechAnchor();
+    }
+
+    function failFileDownload(ticket, message) {
+        if (ticket && ticket.cancelled) return;
+        if (ticket && ticket.hidden) restoreDirectPreview(ticket);
+        if (ticket) {
+            ticket.done = true;
+            ticket.cancelled = true;
+        }
+        directDownload = null;
+        fileDownloadBusy = false;
+        if (window.AndroidFileDownload && window.AndroidFileDownload.fail) {
+            window.AndroidFileDownload.fail(message || '无法取得完整原文件');
+        }
+    }
+
+    function bytesToBase64(bytes) {
+        var binary = '';
+        for (var offset = 0; offset < bytes.length; offset += 32768) {
+            var chunk = bytes.subarray(offset, Math.min(offset + 32768, bytes.length));
+            binary += String.fromCharCode.apply(null, chunk);
+        }
+        return btoa(binary);
+    }
+
+    function validFileBytes(base64, name, mime) {
+        if ((mime || '').toLowerCase() === 'text/html') return false;
+        var extension = fileExtension(name);
+        var prefix = base64.slice(0, 16);
+        if (extension === 'pdf') return prefix.startsWith('JVBERi0');
+        if (['zip','docx','xlsx','pptx'].indexOf(extension) >= 0) return prefix.startsWith('UEsDB') || prefix.startsWith('UEsHC');
+        if (['doc','xls','ppt'].indexOf(extension) >= 0) return prefix.startsWith('0M8R4');
+        return true;
+    }
+
+    async function blobBase64(blob, name, mime) {
+        if (!blob || blob.size <= 0 || blob.size > FILE_DOWNLOAD_MAX) return null;
+        if ((blob.type || mime || '').toLowerCase() === 'text/html') return null;
+        var bytes = new Uint8Array(await blob.arrayBuffer());
+        if (bytes.length !== blob.size) return null;
+        var base64 = bytesToBase64(bytes);
+        return validFileBytes(base64, name, blob.type || mime) ? base64 : null;
+    }
+
+    async function deliverFile(ticket, props) {
+        var file = props.file;
+        var name = fileName(file.path || ticket.path);
+        var mime = file.mime || '';
+        var base64 = null;
+        if (file.truncated) throw new Error('truncated');
+        if (props.mediaUrl && /^(blob:|data:)/i.test(props.mediaUrl)) {
+            var response = await fetch(props.mediaUrl);
+            var blob = await response.blob();
+            base64 = await blobBase64(blob, name, mime);
+            mime = blob.type || mime;
+        } else if (file.encoding === 'base64' && typeof file.content === 'string' && file.content.length > 0) {
+            base64 = file.content;
+        } else if (typeof file.content === 'string') {
+            base64 = bytesToBase64(new TextEncoder().encode(file.content));
+        }
+        if (!base64 || base64.length > FILE_DOWNLOAD_MAX * 2 || !validFileBytes(base64, name, mime)) {
+            throw new Error('invalid-file');
+        }
+        if (ticket.cancelled || !ticket.userGesture) throw new Error('not-user-gesture');
+        if (window.top !== window.self || location.href !== ticket.owner) throw new Error('page-changed');
+        var session = sessionFromLocation();
+        if (!session || !window.AndroidFileDownload || !window.AndroidFileDownload.save) {
+            throw new Error('save-unavailable');
+        }
+        ticket.native = true;
+        window.AndroidFileDownload.save(ticket.id, session, name, mime, base64);
+        if (ticket.hidden) restoreDirectPreview(ticket);
+        directDownload = null;
+    }
+
+    function enhanceFileDownload() {
+        var preview = filePreviewPage();
+        if (!preview) return;
+        var props = previewProps(preview);
+        if (!props) return;
+        if (directDownload) {
+            var panel = preview.closest('.global-preview');
+            if (panel) {
+                panel.setAttribute('data-ka01-hidden-load', 'true');
+                directDownload.hidden = true;
+            }
+            if (props.loading || directDownload.done || !props.file
+                || !sameFilePath(props.file.path, directDownload.path)) return;
+            var ticket = directDownload;
+            ticket.done = true;
+            deliverFile(ticket, props).catch(function () {
+                failFileDownload(ticket, '无法取得完整原文件，未保存');
+            });
+            return;
+        }
+        var actions = preview.querySelector('.panel-file-head-actions');
+        if (!actions || !props.file || props.loading) return;
+        var button = actions.querySelector('[data-ka01-file-download]');
+        if (!button) {
+            button = document.createElement('button');
+            button.type = 'button';
+            button.setAttribute('data-ka01-file-download', 'true');
+            button.setAttribute('aria-label', '下载原文件');
+            button.textContent = '下载';
+            actions.appendChild(button);
+            button.addEventListener('click', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (fileDownloadBusy || !event.isTrusted || window.top !== window.self) return;
+                fileDownloadBusy = true;
+                var ticket = {id: ++fileDownloadSequence, path: props.file.path,
+                    owner: location.href, hidden: false, done: false, userGesture: true};
+                deliverFile(ticket, props).catch(function () {
+                    failFileDownload(ticket, '无法取得完整原文件，未保存');
+                });
+                setTimeout(function () {
+                    if (fileDownloadBusy && fileDownloadSequence === ticket.id && !ticket.native) {
+                        failFileDownload(ticket, '文件读取超时，未保存');
+                    }
+                }, 20000);
+            });
+        }
+        button.disabled = fileDownloadBusy;
+    }
+
+    function closeMediaPreview() {
+        var preview = document.querySelector('[data-ka01-media-preview]');
+        if (preview) preview.remove();
+        scheduleSpeechAnchor();
+    }
+
+    function openMediaPreview(button) {
+        var image = button.querySelector('img');
+        var source = image && (image.currentSrc || image.src);
+        if (!source) return false;
+        closeMediaPreview();
+        var preview = document.createElement('div');
+        preview.setAttribute('data-ka01-media-preview', 'true');
+        preview.setAttribute('role', 'dialog');
+        preview.setAttribute('aria-modal', 'true');
+        preview.setAttribute('aria-label', '图片预览');
+        var enlarged = document.createElement('img');
+        enlarged.src = source;
+        enlarged.alt = image.alt || '附件图片';
+        var close = document.createElement('button');
+        close.type = 'button';
+        close.setAttribute('aria-label', '关闭图片预览');
+        close.textContent = '×';
+        close.addEventListener('click', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMediaPreview();
+        });
+        preview.addEventListener('click', function (event) {
+            if (event.target === preview) closeMediaPreview();
+        });
+        preview.appendChild(enlarged);
+        preview.appendChild(close);
+        document.body.appendChild(preview);
+        if (window.AndroidSpeechUI) window.AndroidSpeechUI.clear();
+        return true;
+    }
+
+    var mediaGesture = null;
+    document.addEventListener('pointerdown', function (event) {
+        var item = event.target.closest && event.target.closest('.composer [data-media-att-id]');
+        mediaGesture = item ? {x: event.clientX, y: event.clientY, moved: false} : null;
+    }, {capture: true, passive: true});
+    document.addEventListener('pointermove', function (event) {
+        if (mediaGesture && Math.hypot(event.clientX - mediaGesture.x, event.clientY - mediaGesture.y) > 8) {
+            mediaGesture.moved = true;
+        }
+    }, {capture: true, passive: true});
+
+    document.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (event.target.closest('.media-thumb-tool, .media-thumb-rm-slot, .media-thumb-mention-slot, .media-thumb-ordinal')) return;
+        var item = event.target.closest && event.target.closest('.composer [data-media-att-id]');
+        if (!item || item.classList.contains('is-dragging')) return;
+        var button = item.querySelector('.media-thumb-btn');
+        if (!button) return;
+        var moved = mediaGesture && mediaGesture.moved;
+        mediaGesture = null;
+        if (moved) return;
+        if (openMediaPreview(button)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+
+    document.addEventListener('click', function (event) {
+        if (allowOfficialFileClick) {
+            allowOfficialFileClick = false;
+            return;
+        }
+        if (event.defaultPrevented || event.button !== 0 || fileDownloadBusy
+            || !event.isTrusted || window.top !== window.self) return;
+        var target = directFileTarget(event.target);
+        if (!target) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        fileDownloadBusy = true;
+        var ticket = {id: ++fileDownloadSequence, path: target.path,
+            owner: location.href, hidden: false, done: false, userGesture: true};
+        directDownload = ticket;
+        allowOfficialFileClick = true;
+        target.element.click();
+        setTimeout(function () {
+            if (directDownload === ticket && !ticket.native) {
+                failFileDownload(ticket, '文件读取超时，未保存');
+            }
+        }, 20000);
+    }, true);
+
+    window.__ka01FileDownload = {
+        finish: function (id) {
+            if (id !== fileDownloadSequence) return;
+            fileDownloadBusy = false;
+            directDownload = null;
+            var button = document.querySelector('[data-ka01-file-download]');
+            if (button) button.disabled = false;
+            scheduleSpeechAnchor();
+        }
+    };
+
     window.__ka01ProjectNavigation = {
         restore: function (session) {
             desiredSession = session || "";
@@ -1979,6 +2369,16 @@
             var popup = topPopup();
             if (popup) {
                 closePopup(popup);
+                return true;
+            }
+            if (document.querySelector('[data-ka01-media-preview]')) {
+                closeMediaPreview();
+                return true;
+            }
+            var fileBack = filePreviewBack();
+            if (fileBack) {
+                if (fileBack === true) return "history";
+                fileBack.click();
                 return true;
             }
             if (modernConversation && visible(modernConversation)) {

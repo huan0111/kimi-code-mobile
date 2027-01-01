@@ -25,6 +25,7 @@ public class SettingsActivity extends ThemedActivity {
     private TextView themeValue;
     private static final int REQ_UNLOCK_SETTING = 610;
     private Switch appLockSwitch;
+    private TextView speechValue;
     private TextView appLockHint;
     private TextView versionValue;
     private TextView autoUpdateHint;
@@ -102,15 +103,10 @@ public class SettingsActivity extends ThemedActivity {
             }
         });
 
-        Switch speechSwitch = findViewById(R.id.speech_switch);
-        speechSwitch.setChecked(SpeechInputManager.consentEnabled(this));
-        speechSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                SpeechInputManager.setConsentEnabled(SettingsActivity.this, isChecked);
-            }
-        });
+        speechValue = findViewById(R.id.speech_value);
+        speechValue.setText(speechLabel());
         findViewById(R.id.speech_row).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { speechSwitch.performClick(); }
+            @Override public void onClick(View v) { showSpeechDialog(); }
         });
 
         findViewById(R.id.theme_row).setOnClickListener(new View.OnClickListener() {
@@ -135,10 +131,64 @@ public class SettingsActivity extends ThemedActivity {
         });
     }
 
+    private String speechLabel() {
+        String mode = CloudSpeechConfig.mode(this);
+        if (CloudSpeechConfig.MODE_OFF.equals(mode)) return getString(R.string.settings_speech_off);
+        if (CloudSpeechConfig.MODE_CLOUD.equals(mode)) return getString(R.string.settings_speech_cloud);
+        return getString(R.string.settings_speech_system);
+    }
+
+    private void selectSpeechMode(final String mode) {
+        if (CloudSpeechConfig.MODE_CLOUD.equals(mode)
+                && !CloudSpeechConfig.MODE_CLOUD.equals(CloudSpeechConfig.mode(this))) {
+            new SecureAlertDialog.Builder(this, R.style.Theme_KimiRC_Dialog_Alert)
+                    .setTitle(R.string.speech_cloud_consent_title)
+                    .setMessage(R.string.speech_cloud_consent_message)
+                    .setPositiveButton(R.string.settings_speech_enable, new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface dialog, int which) {
+                            CloudSpeechConfig.setMode(SettingsActivity.this, mode);
+                            speechValue.setText(speechLabel());
+                        }
+                    })
+                    .setNegativeButton(R.string.cancel, null)
+                    .show();
+            return;
+        }
+        CloudSpeechConfig.setMode(this, mode);
+        speechValue.setText(speechLabel());
+    }
+
+    private void showSpeechDialog() {
+        final boolean cloudAvailable = !CloudSpeechConfig.load(this).endpoint.isEmpty();
+        final String[] labels = cloudAvailable
+                ? new String[]{getString(R.string.settings_speech_cloud),
+                        getString(R.string.settings_speech_system), getString(R.string.settings_speech_off)}
+                : new String[]{getString(R.string.settings_speech_system), getString(R.string.settings_speech_off)};
+        final String[] modes = cloudAvailable
+                ? new String[]{CloudSpeechConfig.MODE_CLOUD, CloudSpeechConfig.MODE_SYSTEM, CloudSpeechConfig.MODE_OFF}
+                : new String[]{CloudSpeechConfig.MODE_SYSTEM, CloudSpeechConfig.MODE_OFF};
+        int checked = 0;
+        String current = CloudSpeechConfig.mode(this);
+        for (int i = 0; i < modes.length; i++) {
+            if (modes[i].equals(current)) checked = i;
+        }
+        new SecureAlertDialog.Builder(this, R.style.Theme_KimiRC_Dialog_Alert)
+                .setTitle(R.string.settings_speech)
+                .setSingleChoiceItems(labels, checked, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface dialog, int which) {
+                        selectSpeechMode(modes[which]);
+                        dialog.dismiss();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
     // 用户可能刚去系统设置里加了锁屏，所以每次回到页面都重新判断一次。
     @Override
     protected void onResume() {
         super.onResume();
+        speechValue.setText(speechLabel());
         refreshAppLock();
         refreshUpdateBadge();
         // 刚去系统设置里授权过「安装未知应用」的话，这里接着把更新装完。

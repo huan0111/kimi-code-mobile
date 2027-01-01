@@ -30,10 +30,15 @@ public final class SpeechInputController {
 
     public interface Engine {
         void start(Listener listener);
+        default void start(String pageOwner, Listener listener) { start(listener); }
         void stop();
         void cancel();
         void destroy();
+        default void discard() { cancel(); }
         default boolean awaitCompletion() { return false; }
+        default boolean waitForNetwork() { return false; }
+        default long silenceTimeoutMs() { return SILENCE_TIMEOUT_MS; }
+        default long maxRecordMs() { return MAX_RECORD_TIMEOUT_MS; }
     }
 
     public interface Listener {
@@ -45,6 +50,7 @@ public final class SpeechInputController {
         void onFinal(String text);
         default void onSegment(String text) { onFinal(text); }
         default void onSessionEnd() { onFinal(""); }
+        default void onStatus(String status) { }
         void onError(int error);
     }
 
@@ -57,6 +63,7 @@ public final class SpeechInputController {
         void onState(int state, int error);
         void onTranscript(long generation, String owner, String text);
         void onLevel(float level);
+        default void onStatus(String status) { }
     }
 
     private final Engine engine;
@@ -143,8 +150,8 @@ public final class SpeechInputController {
 
         state = STATE_RECORDING;
         callback.onState(state, ERROR_NONE);
-        scheduler.post(silenceTimeout, SILENCE_TIMEOUT_MS);
-        scheduler.post(maxRecordTimeout, MAX_RECORD_TIMEOUT_MS);
+        if (engine.silenceTimeoutMs() > 0) scheduler.post(silenceTimeout, engine.silenceTimeoutMs());
+        scheduler.post(maxRecordTimeout, engine.maxRecordMs());
         try {
             startEngine(ticket);
         } catch (RuntimeException error) {
@@ -156,7 +163,7 @@ public final class SpeechInputController {
 
     private void startEngine(final int ticket) {
         final int engineId = ++engineSequence;
-        engine.start(new Listener() {
+        engine.start(owner, new Listener() {
             @Override public void onActivity() {
                 synchronized (SpeechInputController.this) {
                     if (ticket == generation && engineId == engineSequence && state == STATE_RECORDING) {
@@ -305,6 +312,12 @@ public final class SpeechInputController {
                 }
             }
 
+            @Override public void onStatus(String status) {
+                synchronized (SpeechInputController.this) {
+                    if (ticket == generation && engineId == engineSequence) callback.onStatus(status);
+                }
+            }
+
             @Override public void onError(int error) {
                 engineError(ticket, engineId, error);
             }
@@ -376,7 +389,7 @@ public final class SpeechInputController {
             finish(ticket, earlyFinal);
             return;
         }
-        if (ticket == generation && state == STATE_RECOGNIZING) {
+        if (ticket == generation && state == STATE_RECOGNIZING && !engine.waitForNetwork()) {
             scheduler.post(resultTimeout, RESULT_TIMEOUT_MS);
         }
     }
@@ -405,7 +418,7 @@ public final class SpeechInputController {
         segmentActivity = false;
 
         try {
-            engine.cancel();
+            engine.discard();
         } catch (RuntimeException ignored) {
         }
         callback.onState(STATE_CANCELLED, ERROR_NONE);
@@ -413,11 +426,20 @@ public final class SpeechInputController {
     }
 
     public synchronized void destroy() {
-        cancel();
+        generation++;
+        state = STATE_CANCELLED;
+        scheduler.remove(silenceTimeout);
+        scheduler.remove(maxRecordTimeout);
+        scheduler.remove(endpointRestart);
+        scheduler.remove(recoveryRestart);
+        scheduler.remove(resultTimeout);
+        owner = "";
         try {
             engine.destroy();
         } catch (RuntimeException ignored) {
         }
+        callback.onState(state, ERROR_NONE);
+        state = STATE_IDLE;
     }
 
     public synchronized boolean isActive() {

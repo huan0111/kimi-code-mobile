@@ -17,6 +17,7 @@ import android.speech.SpeechRecognizer;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -53,8 +54,13 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
     private final FrameLayout container;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final SpeechInputController controller;
+    private final SpeechInputController cloudController;
+    private final CloudSpeechEngine cloudEngine;
+    private boolean cloudMode;
     private final ImageButton microphone;
     private final TextView status;
+    private LinearLayout recoveryBar;
+    private TextView recoveryText;
     private final LinearLayout speechBar;
     private final SpeechWaveView wave;
     private final float density;
@@ -67,6 +73,8 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
     private boolean sendRequested;
     private boolean sendBlocked;
     private long activeGeneration;
+    private boolean pendingSpeechStart;
+    private String pendingSpeechOwner;
 
     private final Runnable longPress = new Runnable() {
         @Override public void run() {
@@ -86,6 +94,8 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
         density = activity.getResources().getDisplayMetrics().density;
         controller = new SpeechInputController(new SegmentedSpeechEngine(activity,
                 new RecognizerEngine(activity)), new HandlerScheduler(handler), this);
+        cloudEngine = new CloudSpeechEngine(activity);
+        cloudController = new SpeechInputController(cloudEngine, new HandlerScheduler(handler), this);
         microphone = new ImageButton(activity);
         microphone.setImageResource(R.drawable.ic_speech_mic);
         microphone.setBackgroundResource(android.R.color.transparent);
@@ -113,6 +123,40 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
         statusParams.rightMargin = dp(16);
         container.addView(status, statusParams);
 
+        recoveryBar = new LinearLayout(activity);
+        recoveryBar.setOrientation(LinearLayout.HORIZONTAL);
+        recoveryBar.setGravity(Gravity.CENTER);
+        recoveryBar.setPadding(dp(8), dp(5), dp(8), dp(5));
+        recoveryBar.setBackgroundResource(R.drawable.bg_speech_status);
+        recoveryText = new TextView(activity);
+        recoveryText.setTextColor(Color.WHITE);
+        recoveryText.setTextSize(13f);
+        recoveryText.setMaxLines(2);
+        recoveryBar.addView(recoveryText, new LinearLayout.LayoutParams(0, -2, 1f));
+        Button retry = new Button(activity);
+        retry.setText(R.string.speech_cloud_retry);
+        retry.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { retryPending(); }
+        });
+        recoveryBar.addView(retry);
+        Button discard = new Button(activity);
+        discard.setText(R.string.speech_cloud_discard);
+        discard.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                cloudEngine.discard();
+                hideRecovery();
+                restoreMicrophone();
+            }
+        });
+        recoveryBar.addView(discard);
+        FrameLayout.LayoutParams recoveryParams = new FrameLayout.LayoutParams(-2, -2);
+        recoveryParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        recoveryParams.topMargin = dp(108);
+        recoveryParams.leftMargin = dp(16);
+        recoveryParams.rightMargin = dp(16);
+        recoveryBar.setVisibility(View.GONE);
+        container.addView(recoveryBar, recoveryParams);
+
         speechBar = new LinearLayout(activity);
         speechBar.setOrientation(LinearLayout.HORIZONTAL);
         speechBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -125,7 +169,7 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 restoreMicrophone();
-                controller.cancel();
+                activeController().cancel();
                 host.evaluateSpeech("window.__ka01Speech&&window.__ka01Speech.cancel()");
             }
         });
@@ -137,10 +181,10 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
         stop.setBackgroundResource(R.drawable.bg_speech_circle_gray);
         stop.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (controller.isActive()) {
+                if (activeController().isActive()) {
                     sendRequested = false;
                     restoreMicrophone();
-                    controller.release();
+                    activeController().release();
                 }
             }
         });
@@ -153,15 +197,53 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
                     showStatus(activity.getString(R.string.speech_send_unavailable));
                     return;
                 }
-                if (!sendRequested && controller.isActive()) {
+                if (!sendRequested && activeController().isActive()) {
                     sendRequested = true;
                     restoreMicrophone();
-                    controller.release();
+                    activeController().release();
                 }
             }
         });
         speechBar.addView(send);
         container.addView(speechBar);
+    }
+
+    private SpeechInputController activeController() {
+        return cloudMode ? cloudController : controller;
+    }
+
+    private void showRecovery(String message) {
+        recoveryText.setText(message);
+        recoveryBar.setVisibility(View.VISIBLE);
+    }
+
+    private void hideRecovery() {
+        recoveryBar.setVisibility(View.GONE);
+    }
+
+    private void retryPending() {
+        if (CloudSpeechConfig.MODE_OFF.equals(CloudSpeechConfig.mode(activity))) {
+            showStatus(activity.getString(R.string.speech_consent_disabled));
+            return;
+        }
+        hideRecovery();
+        host.validateSpeechAnchor(new SpeechOwnerCallback() {
+            @Override public void onValid(String owner) {
+                if (!cloudEngine.canResume(owner)) {
+                    showRecovery(activity.getString(R.string.speech_cloud_wrong_session));
+                    return;
+                }
+                cloudMode = true;
+                activeGeneration = activeController().start(owner);
+                if (activeGeneration < 0) {
+                    showRecovery(activity.getString(R.string.speech_cloud_retry_failed));
+                    return;
+                }
+                host.evaluateSpeech("window.__ka01Speech&&window.__ka01Speech.begin(" + activeGeneration
+                        + "," + JSONObject.quote(owner) + ")");
+                activeController().release();
+            }
+        });
     }
 
     private void restoreMicrophone() {
@@ -235,21 +317,31 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
         microphone.setVisibility(View.GONE);
         speechBar.setVisibility(View.GONE);
         status.setVisibility(View.GONE);
+        if (!cloudEngine.hasPending()) hideRecovery();
         cancel();
     }
 
     void cancel() {
+        pendingSpeechStart = false;
+        pendingSpeechOwner = null;
         sendRequested = false;
         sendBlocked = false;
         handler.removeCallbacks(longPress);
         restoreMicrophone();
-        controller.cancel();
+        activeController().cancel();
         host.evaluateSpeech("window.__ka01Speech&&window.__ka01Speech.cancel()");
     }
 
     void onResume() {
         resumed = true;
-        if (!consentEnabled(activity)) cancel();
+        if (CloudSpeechConfig.MODE_SYSTEM.equals(CloudSpeechConfig.mode(activity))
+                && !consentEnabled(activity) && !pendingSpeechStart) cancel();
+        if (CloudSpeechConfig.MODE_OFF.equals(CloudSpeechConfig.mode(activity))
+                && activeController().isActive()) activeController().destroy();
+        if (cloudEngine.hasPending() && !activeController().isActive()) {
+            showRecovery(activity.getString(R.string.speech_cloud_pending));
+        }
+        schedulePendingSpeechStart();
     }
 
     void onPause() {
@@ -257,7 +349,7 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
         cancelGesture = true;
         handler.removeCallbacks(longPress);
         dismissConsent();
-        cancel();
+        activeController().destroy();
     }
 
     void onBack() {
@@ -275,7 +367,33 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
     }
 
     void onPermissionResult(boolean granted) {
-        showStatus(activity.getString(granted ? R.string.speech_permission_repress : R.string.speech_permission_denied));
+        if (!granted) {
+            pendingSpeechStart = false;
+            pendingSpeechOwner = null;
+            showStatus(activity.getString(R.string.speech_permission_denied));
+            return;
+        }
+        pendingSpeechStart = true;
+        schedulePendingSpeechStart();
+    }
+
+    private void schedulePendingSpeechStart() {
+        handler.post(new Runnable() {
+            @Override public void run() {
+                if (!pendingSpeechStart || !resumed || pendingSpeechOwner == null
+                        || activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                        != PackageManager.PERMISSION_GRANTED) return;
+                final String expectedOwner = pendingSpeechOwner;
+                host.validateSpeechAnchor(new SpeechOwnerCallback() {
+                    @Override public void onValid(String owner) {
+                        if (!expectedOwner.equals(owner)) return;
+                        pendingSpeechStart = false;
+                        pendingSpeechOwner = null;
+                        beginWhenReady();
+                    }
+                });
+            }
+        });
     }
 
     void destroy() {
@@ -283,7 +401,10 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
         sendBlocked = false;
         dismissConsent();
         handler.removeCallbacksAndMessages(null);
-        controller.destroy();
+        activeController().destroy();
+        if (cloudMode) controller.destroy();
+        else cloudController.destroy();
+        hideRecovery();
         microphone.setVisibility(View.GONE);
         speechBar.setVisibility(View.GONE);
         status.setVisibility(View.GONE);
@@ -303,19 +424,19 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
                 if (event.getRawY() < startY - dp(60)) {
                     cancelGesture = true;
                     handler.removeCallbacks(longPress);
-                    if (controller.isActive()) {
+                    if (activeController().isActive()) {
                         showStatus(activity.getString(R.string.speech_cancelled));
-                        controller.cancel();
+                        activeController().cancel();
                         host.evaluateSpeech("window.__ka01Speech&&window.__ka01Speech.cancel()");
                     }
                 }
                 return true;
             case MotionEvent.ACTION_UP:
                 handler.removeCallbacks(longPress);
-                if (cancelGesture && controller.isActive()) {
-                    controller.cancel();
+                if (cancelGesture && activeController().isActive()) {
+                    activeController().cancel();
                     host.evaluateSpeech("window.__ka01Speech&&window.__ka01Speech.cancel()");
-                } else if (!cancelGesture && !longPressed && !controller.isActive()) {
+                } else if (!cancelGesture && !longPressed && !activeController().isActive()) {
                     beginWhenReady();
                 }
                 longPressed = false;
@@ -323,7 +444,7 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
             case MotionEvent.ACTION_CANCEL:
                 handler.removeCallbacks(longPress);
                 cancelGesture = true;
-                controller.cancel();
+                activeController().cancel();
                 host.evaluateSpeech("window.__ka01Speech&&window.__ka01Speech.cancel()");
                 return true;
             default:
@@ -334,24 +455,48 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
     private void beginWhenReady() {
         sendRequested = false;
         sendBlocked = false;
-        if (!host.speechPageAllowed() || controller.isActive()) return;
-        if (!consentEnabled(activity)) {
+        if (!host.speechPageAllowed() || activeController().isActive()) return;
+        String mode = CloudSpeechConfig.mode(activity);
+        if (CloudSpeechConfig.MODE_OFF.equals(mode)) {
+            showStatus(activity.getString(R.string.speech_consent_disabled));
+            return;
+        }
+        if (mode.isEmpty() && CloudSpeechConfig.load(activity).endpoint.isEmpty()) {
+            CloudSpeechConfig.setMode(activity, CloudSpeechConfig.MODE_SYSTEM);
+            mode = CloudSpeechConfig.MODE_SYSTEM;
+        }
+        if (mode.isEmpty()) {
+            showCloudConsent();
+            return;
+        }
+        cloudMode = CloudSpeechConfig.MODE_CLOUD.equals(mode);
+        if (cloudMode && cloudEngine.hasPending()) {
+            showRecovery(activity.getString(R.string.speech_cloud_pending));
+            return;
+        }
+        if (!cloudMode && !consentEnabled(activity)) {
             showConsent();
             return;
         }
         if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             showStatus(activity.getString(R.string.speech_permission_request));
-            host.requestSpeechPermission();
+            pendingSpeechStart = true;
+            host.validateSpeechAnchor(new SpeechOwnerCallback() {
+                @Override public void onValid(String owner) {
+                    pendingSpeechOwner = owner;
+                    host.requestSpeechPermission();
+                }
+            });
             return;
         }
-        if (!SpeechRecognizer.isRecognitionAvailable(activity)) {
+        if (!cloudMode && !SpeechRecognizer.isRecognitionAvailable(activity)) {
             showStatus(activity.getString(R.string.speech_unavailable));
             return;
         }
         host.validateSpeechAnchor(new SpeechOwnerCallback() {
             @Override public void onValid(String owner) {
-                if (!host.speechPageAllowed() || controller.isActive()) return;
-                activeGeneration = controller.start(owner);
+                if (!host.speechPageAllowed() || activeController().isActive()) return;
+                activeGeneration = activeController().start(owner);
                 if (activeGeneration < 0) {
                     showStatus(activity.getString(R.string.speech_start_failed));
                     return;
@@ -360,6 +505,23 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
                         + "," + JSONObject.quote(owner) + ")");
             }
         });
+    }
+
+    private void showCloudConsent() {
+        dismissConsent();
+        consentDialog = new SecureAlertDialog.Builder(activity, R.style.Theme_KimiRC_Dialog_Alert)
+                .setTitle(R.string.speech_cloud_consent_title)
+                .setMessage(R.string.speech_cloud_consent_message)
+                .setPositiveButton(R.string.speech_cloud_consent_allow, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface dialog, int which) {
+                        CloudSpeechConfig.setMode(activity, CloudSpeechConfig.MODE_CLOUD);
+                        cloudMode = true;
+                        beginWhenReady();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .setCancelable(false)
+                .show();
     }
 
     private void showConsent() {
@@ -453,19 +615,40 @@ public final class SpeechInputManager implements SpeechInputController.Callback 
         } else if (error == SpeechInputController.ERROR_FAILED) {
             showStatus(activity.getString(R.string.speech_error_failed));
         }
+        if (error == SpeechInputController.ERROR_FAILED && cloudMode && cloudEngine.hasPending()) {
+            showRecovery(activity.getString(R.string.speech_cloud_retry_failed));
+        }
+    }
+
+    @Override public void onStatus(String status) {
+        if ("waiting_network".equals(status)) {
+            showStatus(activity.getString(R.string.speech_cloud_waiting_network));
+        } else if ("quota".equals(status) && cloudEngine.hasPending()) {
+            showRecovery(activity.getString(R.string.speech_cloud_quota));
+        } else if ("recoverable".equals(status) && cloudEngine.hasPending()) {
+            showRecovery(activity.getString(R.string.speech_cloud_retry_failed));
+        }
     }
 
     @Override public void onTranscript(long generation, String owner, String text) {
         if (generation != activeGeneration) return;
         final boolean wantedSend = sendRequested;
-        final boolean send = wantedSend && controller.sendAllowed();
-        final boolean unrecognizedSpeech = controller.hasUnrecognizedSpeech();
+        final boolean send = wantedSend && activeController().sendAllowed();
+        final boolean unrecognizedSpeech = activeController().hasUnrecognizedSpeech();
         sendRequested = false;
         host.insertSpeech(generation, owner, text, new SpeechInsertCallback() {
             @Override public void onResult(boolean inserted) {
                 if (!inserted) {
-                    showStatus(activity.getString(send ? R.string.speech_send_unavailable : R.string.speech_error_failed));
+                    if (cloudMode && cloudEngine.hasPending()) {
+                        showRecovery(activity.getString(R.string.speech_cloud_insert_failed));
+                    } else {
+                        showStatus(activity.getString(send ? R.string.speech_send_unavailable : R.string.speech_error_failed));
+                    }
                     return;
+                }
+                if (cloudMode) {
+                    cloudEngine.delivered();
+                    hideRecovery();
                 }
                 if (unrecognizedSpeech) {
                     showStatus(activity.getString(R.string.speech_partial_unrecognized));

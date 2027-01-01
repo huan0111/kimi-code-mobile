@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.ka01.remote"
-    android:versionCode="26"
-    android:versionName="1.9">
+    android:versionCode="27"
+    android:versionName="1.10">
 
     <uses-sdk
         android:minSdkVersion="28"
@@ -35,6 +35,7 @@
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:usesCleartextTraffic="false"
         android:theme="@style/Theme.KimiRC">
 
